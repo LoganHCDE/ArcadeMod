@@ -1,0 +1,145 @@
+<# :
+@echo off
+rem Installs Arcade Mod for Minecraft @MINECRAFT_VERSION@. Double-click it, or see "arcade-mod-installer.cmd -Help".
+setlocal
+set "ARCADE_MOD_SCRIPT=%TEMP%\arcade-mod-installer-%RANDOM%.ps1"
+copy /y "%~f0" "%ARCADE_MOD_SCRIPT%" >nul || exit /b 1
+powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%ARCADE_MOD_SCRIPT%" %*
+set "ARCADE_MOD_RESULT=%ERRORLEVEL%"
+del "%ARCADE_MOD_SCRIPT%" >nul 2>&1
+rem Keep the window open after a double-click.
+if "%~1"=="" pause
+exit /b %ARCADE_MOD_RESULT%
+#>
+param (
+	[ValidateSet('fabric', 'quilt', 'forge', 'neoforge')]
+	[string] $Loader,
+	[string] $Directory,
+	[string] $Source = '@DOWNLOAD_URL@',
+	[switch] $Yes,
+	[switch] $Help
+)
+
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+
+$version = '@VERSION@'
+$minecraft = '@MINECRAFT_VERSION@'
+$loaders = [ordered]@{
+	fabric   = @{ Name = 'Fabric'; Hash = '@SHA256_FABRIC@'; Installed = "fabric-loader-*-$minecraft"; Page = 'https://fabricmc.net/use/installer/' }
+	quilt    = @{ Name = 'Quilt'; Hash = '@SHA256_QUILT@'; Installed = "quilt-loader-*-$minecraft"; Page = 'https://quiltmc.org/en/install/client/' }
+	forge    = @{ Name = 'Forge'; Hash = '@SHA256_FORGE@'; Installed = "$minecraft-forge-*"; Page = "https://files.minecraftforge.net/net/minecraftforge/forge/index_$minecraft.html" }
+	neoforge = @{ Name = 'NeoForge'; Hash = '@SHA256_NEOFORGE@'; Installed = 'neoforge-21.4.*'; Page = 'https://neoforged.net/' }
+}
+$fabricApi = @{
+	File = 'fabric-api-@FABRIC_API_VERSION@.jar'
+	Url  = '@FABRIC_API_URL@'
+	Hash = '@FABRIC_API_SHA256@'
+}
+
+if ($Help) {
+	Write-Host @"
+Installs Arcade Mod $version for Minecraft $minecraft.
+
+arcade-mod-installer.cmd [-Loader fabric|quilt|forge|neoforge] [-Directory <folder>] [-Yes]
+
+  -Loader     Mod loader to install for. The installer asks if it is missing.
+  -Directory  Minecraft folder, or the folder of a launcher instance or server.
+              The default is %APPDATA%\.minecraft.
+  -Yes        Ask nothing. Needs -Loader.
+"@
+	exit 0
+}
+
+function Get-VerifiedFile ([string] $Url, [string] $Hash, [string] $Target) {
+	$partial = "$Target.part"
+	try {
+		Invoke-WebRequest -UseBasicParsing -Uri $Url -OutFile $partial
+		$actual = (Get-FileHash -LiteralPath $partial -Algorithm SHA256).Hash
+		if ($actual -ne $Hash) { throw "The download of $Url is damaged. Expected SHA-256 $Hash, got $actual." }
+		Move-Item -Force -LiteralPath $partial -Destination $Target
+	} finally {
+		if (Test-Path -LiteralPath $partial) { Remove-Item -Force -LiteralPath $partial }
+	}
+}
+
+function Test-LoaderInstalled ([string] $Id) {
+	$versions = Join-Path $Directory 'versions'
+	(Test-Path -LiteralPath $versions) -and [bool](Get-ChildItem -LiteralPath $versions -Directory | Where-Object Name -Like $loaders[$Id].Installed)
+}
+
+function Read-Loader {
+	$ids = @($loaders.Keys)
+	$default = 1
+	Write-Host 'Which mod loader do you use?'
+	for ($i = 0; $i -lt $ids.Count; $i++) {
+		$note = ''
+		if (Test-LoaderInstalled $ids[$i]) {
+			$note = ' (installed)'
+			if ($default -eq 1) { $default = $i + 1 }
+		}
+		Write-Host "  $($i + 1). $($loaders[$ids[$i]].Name)$note"
+	}
+	while ($true) {
+		$answer = Read-Host "Number [$default]"
+		if (-not $answer) { return $ids[$default - 1] }
+		if ($answer -match '^[1-4]$') { return $ids[[int]$answer - 1] }
+	}
+}
+
+try {
+	Write-Host "Arcade Mod $version for Minecraft $minecraft"
+	Write-Host ''
+	if ($Yes -and -not $Loader) { throw '-Yes needs -Loader.' }
+	if (-not $Directory) {
+		$Directory = Join-Path $env:APPDATA '.minecraft'
+		if (-not $Yes) {
+			Write-Host 'Press Enter to use the normal Minecraft folder. For another launcher, paste the folder of the instance.'
+			$answer = Read-Host "Folder [$Directory]"
+			if ($answer) { $Directory = $answer.Trim().Trim('"') }
+		}
+	}
+	if (-not (Test-Path -LiteralPath $Directory -PathType Container)) { throw "The folder $Directory does not exist. Start Minecraft once, or pick another folder." }
+	$Directory = (Resolve-Path -LiteralPath $Directory).ProviderPath
+	if (-not $Loader) { $Loader = Read-Loader }
+
+	$mods = Join-Path $Directory 'mods'
+	$null = New-Item -ItemType Directory -Force -Path $mods
+	$file = "arcademod-$Loader-$minecraft-$version.jar"
+	Write-Host "Downloading $file"
+	Get-VerifiedFile "$Source/$file" $loaders[$Loader].Hash (Join-Path $mods $file)
+
+	# Two versions of the mod would conflict with each other.
+	Get-ChildItem -LiteralPath $mods -Filter 'arcademod-*.jar' | Where-Object Name -NE $file | ForEach-Object {
+		Write-Host "Removing $($_.Name)"
+		Remove-Item -Force -LiteralPath $_.FullName
+	}
+
+	if ($Loader -in 'fabric', 'quilt') {
+		$target = Join-Path $mods $fabricApi.File
+		if (-not (Test-Path -LiteralPath $target)) {
+			Write-Host "Downloading $($fabricApi.File)"
+			Get-VerifiedFile $fabricApi.Url $fabricApi.Hash $target
+		}
+		Get-ChildItem -LiteralPath $mods -Filter "fabric-api-*+$minecraft.jar" | Where-Object Name -NE $fabricApi.File | ForEach-Object {
+			Write-Host "Turning off $($_.Name), it is now called $($_.Name).disabled"
+			Move-Item -Force -LiteralPath $_.FullName -Destination "$($_.FullName).disabled"
+		}
+	}
+
+	Write-Host ''
+	Write-Host "Arcade Mod is in $mods" -ForegroundColor Green
+	# Only the normal Minecraft folder tells which loaders are installed.
+	if ((Test-Path -LiteralPath (Join-Path $Directory 'launcher_profiles.json')) -and -not (Test-LoaderInstalled $Loader)) {
+		$name = $loaders[$Loader].Name
+		$page = $loaders[$Loader].Page
+		Write-Host "$name for Minecraft $minecraft is not installed yet. Get it from $page" -ForegroundColor Yellow
+		if (-not $Yes -and (Read-Host 'Open the page now? [Y/n]') -notmatch '^\s*n') { Start-Process $page }
+	}
+	exit 0
+} catch {
+	Write-Host ''
+	Write-Host "Not installed: $($_.Exception.Message)" -ForegroundColor Red
+	exit 1
+}
