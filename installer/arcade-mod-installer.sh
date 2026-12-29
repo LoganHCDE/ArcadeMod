@@ -64,15 +64,29 @@ sha256 () {
 }
 
 download () {
+	if [ -f "$3" ] && [ "$(sha256 "$3")" = "$2" ]; then return; fi
+	echo "Downloading ${3##*/}"
 	partial="$3.part"
-	if command -v curl >/dev/null 2>&1; then curl -fsSL -o "$partial" "$1" || fail "Could not download $1"
-	elif command -v wget >/dev/null 2>&1; then wget -qO "$partial" "$1" || fail "Could not download $1"
+	if command -v curl >/dev/null 2>&1; then curl -fsSL "$1" >"$partial" || fail "Could not download $1"
+	elif command -v wget >/dev/null 2>&1; then wget -qO - "$1" >"$partial" || fail "Could not download $1"
 	else fail 'curl or wget is needed.'
 	fi
 	actual=$(sha256 "$partial")
 	[ "$actual" = "$2" ] || fail "The download of $1 is damaged. Expected SHA-256 $2, got $actual."
 	mv -f "$partial" "$3"
 	partial=''
+}
+
+# Whether the mods folder has a newer Fabric API than the one that this installer would download.
+has_newer_fabric_api () {
+	for found in "$mods"/fabric-api-*+"$minecraft".jar; do
+		[ -f "$found" ] || continue
+		printf '%s\n%s\n' "${found##*/fabric-api-}" "${fabric_api_file#fabric-api-}" | awk -F '[.+]' '
+			NR == 1 { major = $1; minor = $2; patch = $3 }
+			NR == 2 { exit !(major != $1 ? major > $1 + 0 : minor != $2 ? minor > $2 + 0 : patch > $3 + 0) }
+		' && return 0
+	done
+	return 1
 }
 
 ask_loader () {
@@ -145,26 +159,36 @@ describe_loader "$loader"
 mods="$directory/mods"
 file="arcademod-$loader-$minecraft-$version.jar"
 mkdir -p "$mods"
-echo "Downloading $file"
+needs_fabric_api=false
+case $loader in
+	fabric|quilt) has_newer_fabric_api || needs_fabric_api=true ;;
+esac
+
+# Nothing that is already installed changes before all downloads succeeded.
+if [ "$needs_fabric_api" = true ]; then
+	download "$fabric_api_url" "$fabric_api_hash" "$mods/$fabric_api_file"
+fi
 download "$source_url/$file" "$hash" "$mods/$file"
 
-# Two versions of the mod would conflict with each other.
-for old in "$mods"/arcademod-*.jar; do
+# Two versions of the same mod would conflict with each other.
+for old in "$mods"/arcademod-fabric-*.jar "$mods"/arcademod-quilt-*.jar "$mods"/arcademod-forge-*.jar "$mods"/arcademod-neoforge-*.jar; do
 	if [ -f "$old" ] && [ "$old" != "$mods/$file" ]; then
 		echo "Removing ${old##*/}"
 		rm -f "$old"
 	fi
 done
 
-if [ "$loader" = fabric ] || [ "$loader" = quilt ]; then
-	if [ ! -f "$mods/$fabric_api_file" ]; then
-		echo "Downloading $fabric_api_file"
-		download "$fabric_api_url" "$fabric_api_hash" "$mods/$fabric_api_file"
-	fi
+if [ "$needs_fabric_api" = true ]; then
 	for old in "$mods"/fabric-api-*+"$minecraft".jar; do
 		if [ -f "$old" ] && [ "$old" != "$mods/$fabric_api_file" ]; then
-			echo "Turning off ${old##*/}, it is now called ${old##*/}.disabled"
-			mv -f "$old" "$old.disabled"
+			disabled="$old.disabled"
+			number=2
+			while [ -e "$disabled" ]; do
+				disabled="$old.disabled$number"
+				number=$((number + 1))
+			done
+			echo "Turning off ${old##*/}, it is now called ${disabled##*/}"
+			mv "$old" "$disabled"
 		fi
 	done
 fi

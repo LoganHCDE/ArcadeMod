@@ -39,7 +39,7 @@ On a server, the server and every player need the mod. The installers also work 
 | Pong | 1 | 10 for a win |
 | Space Invaders | 4 | 1 for every 200 points |
 
-Games are free in creative mode. If you leave in the middle of a game, you get the tickets you won so far. If you leave before you start, you get your coins back.
+Games are free in creative mode. If you close the machine in the middle of a game, you get the tickets you won so far. If you close it before you start, you get your coins back. Disconnecting from the server in the middle of a game pays nothing.
 
 Use the arrow keys and Enter. Pong uses the mouse. You can change the keys in the controls menu, and the volume in the settings of the machine.
 

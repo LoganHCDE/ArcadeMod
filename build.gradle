@@ -47,6 +47,9 @@ tasks.register('release') {
             filteringCharset = 'UTF-8'
             filter(ReplaceTokens, tokens: tokens.collectEntries { key, value -> [(key): value.toString()] })
         }
+        // The filter writes Unix line endings, but Windows expects its own in batch files.
+        def windowsInstaller = new File(directory, 'arcade-mod-installer.cmd')
+        windowsInstaller.text = windowsInstaller.text.replaceAll('\\r?\\n', '\r\n')
         def files = directory.listFiles().findAll { it.name != 'SHA256SUMS.txt' }.sort { it.name }
         new File(directory, 'SHA256SUMS.txt').text = files.collect { "${sha256(it)}  $it.name\n" }.join()
     }
