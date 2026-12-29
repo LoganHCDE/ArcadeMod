@@ -101,7 +101,7 @@ public final class ArcadeServer {
 	}
 
 	private static boolean isAtMachine (ServerPlayer player, MachineSession session) {
-		if (!isNear(player, session.pos())) return false;
+		if (!canReach(player, session.pos())) return false;
 		BlockState state = player.level().getBlockState(session.pos().pos());
 		return state.getBlock() instanceof ArcadeMachineBlock block && block.game() == session.game() && ArcadeMachineBlock.isUsable(state);
 	}
@@ -141,7 +141,7 @@ public final class ArcadeServer {
 	private static boolean isAtPrizeCounter (ServerPlayer player) {
 		GlobalPos counter = OPEN_COUNTERS.get(player.getUUID());
 		return counter != null
-				&& isNear(player, counter)
+				&& canReach(player, counter)
 				&& player.level().getBlockState(counter.pos()).getBlock() instanceof PrizeCounterBlock;
 	}
 
@@ -150,7 +150,8 @@ public final class ArcadeServer {
 		return GlobalPos.of(player.level().dimension(), pos.immutable());
 	}
 
-	private static boolean isNear (ServerPlayer player, GlobalPos block) {
-		return block.dimension() == player.level().dimension() && player.canInteractWithBlock(block.pos(), EXTRA_REACH);
+	/** Spectators can look at the screens that they had open, but not use them. */
+	private static boolean canReach (ServerPlayer player, GlobalPos block) {
+		return !player.isSpectator() && block.dimension() == player.level().dimension() && player.canInteractWithBlock(block.pos(), EXTRA_REACH);
 	}
 }
