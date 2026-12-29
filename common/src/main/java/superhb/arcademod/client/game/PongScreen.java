@@ -1,6 +1,5 @@
 package superhb.arcademod.client.game;
 
-import java.util.random.RandomGenerator;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
@@ -107,7 +106,7 @@ public class PongScreen extends ArcadeScreen {
 	private void openOption () {
 		switch (option) {
 			case START -> {
-				pong = new PongGame(RandomGenerator.getDefault());
+				pong = new PongGame(createRandom());
 				// The paddle starts at the mouse, which may not move for a while.
 				movePaddle(minecraft.mouseHandler.ypos() * height / minecraft.getWindow().getScreenHeight());
 				page = Page.GAME;

@@ -1,7 +1,6 @@
 package superhb.arcademod.client.game;
 
 import java.util.List;
-import java.util.random.RandomGenerator;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import superhb.arcademod.ArcadeMod;
@@ -150,7 +149,7 @@ public class SpaceInvadersScreen extends ArcadeScreen {
 	private void openOption () {
 		switch (option) {
 			case START -> {
-				game = new SpaceInvadersGame(RandomGenerator.getDefault(), this::onEvent);
+				game = new SpaceInvadersGame(createRandom(), this::onEvent);
 				page = Page.GAME;
 				startGame();
 			}

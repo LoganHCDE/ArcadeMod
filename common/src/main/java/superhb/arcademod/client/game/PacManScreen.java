@@ -1,6 +1,5 @@
 package superhb.arcademod.client.game;
 
-import java.util.random.RandomGenerator;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import superhb.arcademod.ArcadeMod;
@@ -168,7 +167,7 @@ public class PacManScreen extends ArcadeScreen {
 	private void openOption () {
 		switch (option) {
 			case START -> {
-				game = new PacManGame(RandomGenerator.getDefault());
+				game = new PacManGame(createRandom());
 				page = Page.GAME;
 				startGame();
 				play(ArcadeSounds.PACMAN_INTRO);

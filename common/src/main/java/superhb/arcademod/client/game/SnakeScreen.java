@@ -1,6 +1,5 @@
 package superhb.arcademod.client.game;
 
-import java.util.random.RandomGenerator;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -118,7 +117,7 @@ public class SnakeScreen extends ArcadeScreen {
 	private void openOption () {
 		switch (option) {
 			case START -> {
-				snake = new SnakeGame(RandomGenerator.getDefault());
+				snake = new SnakeGame(createRandom());
 				ticks = 0;
 				page = Page.GAME;
 				startGame();

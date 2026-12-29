@@ -1,6 +1,5 @@
 package superhb.arcademod.client.game;
 
-import java.util.random.RandomGenerator;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -136,7 +135,7 @@ public class TetrisScreen extends ArcadeScreen {
 	}
 
 	private void start () {
-		tetris = new TetrisGame(RandomGenerator.getDefault(), startLevel);
+		tetris = new TetrisGame(createRandom(), startLevel);
 		page = Page.GAME;
 		startGame();
 	}

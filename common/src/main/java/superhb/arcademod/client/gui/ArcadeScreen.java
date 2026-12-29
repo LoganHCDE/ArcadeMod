@@ -3,7 +3,9 @@ package superhb.arcademod.client.gui;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
+import java.util.random.RandomGenerator;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -132,6 +134,11 @@ public abstract class ArcadeScreen extends Screen {
 		coinsRejected = false;
 		showMainMenu();
 		updateButton();
+	}
+
+	/** Randomness for a new game. RandomGenerator.getDefault() is not an option, because it crashes on Forge. */
+	protected static RandomGenerator createRandom () {
+		return new Random();
 	}
 
 	/** Whether a game is running that has not been finished yet. */
