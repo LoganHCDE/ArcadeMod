@@ -3,6 +3,7 @@
 	"loader": "arcademod:mesh",
 	"fabric:type": "arcademod:mesh",
 	"mesh": "arcademod:tetris_machine",
+	"elements": [],
 	"ambientocclusion": false,
 	"textures": {
 		"texture": "arcademod:block/tetris_machine",

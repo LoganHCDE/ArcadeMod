@@ -3,6 +3,7 @@
 	"loader": "arcademod:mesh",
 	"fabric:type": "arcademod:mesh",
 	"mesh": "arcademod:snake_machine_upper",
+	"elements": [],
 	"ambientocclusion": false,
 	"textures": {
 		"texture": "arcademod:block/snake_machine",

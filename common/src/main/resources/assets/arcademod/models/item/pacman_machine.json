@@ -3,6 +3,7 @@
 	"loader": "arcademod:mesh",
 	"fabric:type": "arcademod:mesh",
 	"mesh": "arcademod:pacman_machine",
+	"elements": [],
 	"ambientocclusion": false,
 	"textures": {
 		"texture": "arcademod:block/pacman_machine",

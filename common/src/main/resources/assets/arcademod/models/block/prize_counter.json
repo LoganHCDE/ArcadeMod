@@ -3,6 +3,7 @@
 	"loader": "arcademod:mesh",
 	"fabric:type": "arcademod:mesh",
 	"mesh": "arcademod:prize_counter",
+	"elements": [],
 	"ambientocclusion": false,
 	"textures": {
 		"texture": "arcademod:block/prize_counter",

@@ -3,6 +3,7 @@
 	"loader": "arcademod:mesh",
 	"fabric:type": "arcademod:mesh",
 	"mesh": "arcademod:pong_machine_lower",
+	"elements": [],
 	"ambientocclusion": false,
 	"textures": {
 		"texture": "arcademod:block/pong_machine",

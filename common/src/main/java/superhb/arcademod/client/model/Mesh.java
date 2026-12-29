@@ -34,7 +34,7 @@ import org.joml.Vector3f;
  *
  * <p>A model uses a mesh by adding {@code "mesh": "<id>"} next to its textures and display settings, together with the key that
  * selects the model type: {@code "loader": "arcademod:mesh"} on Forge and NeoForge, {@code "fabric:type"} on Fabric and Quilt.
- * All loaders bake it with this class, so it looks the same everywhere.
+ * Forge also needs an empty {@code "elements"} list. All loaders bake it with this class, so it looks the same everywhere.
  */
 public final class Mesh {
 	/** Path of the model type that the loaders register. */
