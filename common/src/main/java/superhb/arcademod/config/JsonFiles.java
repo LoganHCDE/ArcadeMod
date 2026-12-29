@@ -1,0 +1,65 @@
+package superhb.arcademod.config;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.io.Reader;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.jetbrains.annotations.Nullable;
+import superhb.arcademod.ArcadeMod;
+import superhb.arcademod.platform.Platform;
+
+/** Reads and writes the JSON files in {@code config/arcademod}. */
+public final class JsonFiles {
+	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+
+	private JsonFiles () {}
+
+	public static Path path (String name) {
+		return Platform.INSTANCE.configDir().resolve(ArcadeMod.MOD_ID).resolve(name);
+	}
+
+	/** Returns the parsed file, or null if it does not exist or is not a valid JSON object. */
+	@Nullable
+	public static JsonObject read (Path path) {
+		if (!Files.isRegularFile(path)) return null;
+		try (Reader reader = Files.newBufferedReader(path)) {
+			JsonElement element = JsonParser.parseReader(reader);
+			if (element.isJsonObject()) return element.getAsJsonObject();
+			ArcadeMod.LOGGER.error("{} must contain a JSON object, using the defaults", path);
+		} catch (IOException | JsonParseException e) {
+			ArcadeMod.LOGGER.error("Could not read {}, using the defaults", path, e);
+		}
+		return null;
+	}
+
+	public static void write (Path path, JsonObject json) {
+		try {
+			Files.createDirectories(path.getParent());
+			Files.writeString(path, GSON.toJson(json) + System.lineSeparator());
+		} catch (IOException e) {
+			ArcadeMod.LOGGER.error("Could not write {}", path, e);
+		}
+	}
+
+	static boolean getBoolean (@Nullable JsonObject json, String key, boolean fallback) {
+		if (json == null || !json.has(key)) return fallback;
+		JsonElement value = json.get(key);
+		if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isBoolean()) return value.getAsBoolean();
+		ArcadeMod.LOGGER.warn("Config option '{}' must be true or false, using {}", key, fallback);
+		return fallback;
+	}
+
+	static int getInt (@Nullable JsonObject json, String key, int min, int max, int fallback) {
+		if (json == null || !json.has(key)) return fallback;
+		JsonElement value = json.get(key);
+		if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber()) return Math.clamp(value.getAsInt(), min, max);
+		ArcadeMod.LOGGER.warn("Config option '{}' must be a number, using {}", key, fallback);
+		return fallback;
+	}
+}
