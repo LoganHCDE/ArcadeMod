@@ -1,0 +1,10 @@
+{
+	"values": [
+		"arcademod:snake_machine",
+		"arcademod:tetris_machine",
+		"arcademod:pacman_machine",
+		"arcademod:pong_machine",
+		"arcademod:space_invaders_machine",
+		"arcademod:prize_counter"
+	]
+}

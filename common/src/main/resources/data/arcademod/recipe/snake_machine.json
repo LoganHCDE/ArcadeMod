@@ -1,0 +1,19 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "redstone",
+	"pattern": [
+		"bgb",
+		"wbw",
+		"brb"
+	],
+	"key": {
+		"b": "minecraft:black_wool",
+		"w": "minecraft:white_wool",
+		"g": "minecraft:glass_pane",
+		"r": "minecraft:redstone"
+	},
+	"result": {
+		"id": "arcademod:snake_machine",
+		"count": 1
+	}
+}

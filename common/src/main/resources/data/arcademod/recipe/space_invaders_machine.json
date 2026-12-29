@@ -1,0 +1,19 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "redstone",
+	"pattern": [
+		"bgb",
+		"kbk",
+		"brb"
+	],
+	"key": {
+		"b": "minecraft:blue_wool",
+		"k": "minecraft:black_wool",
+		"g": "minecraft:glass_pane",
+		"r": "minecraft:redstone"
+	},
+	"result": {
+		"id": "arcademod:space_invaders_machine",
+		"count": 1
+	}
+}

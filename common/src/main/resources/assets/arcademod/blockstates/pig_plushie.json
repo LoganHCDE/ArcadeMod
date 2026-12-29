@@ -1,0 +1,19 @@
+{
+	"variants": {
+		"facing=south": {
+			"model": "arcademod:block/pig_plushie"
+		},
+		"facing=west": {
+			"model": "arcademod:block/pig_plushie",
+			"y": 90
+		},
+		"facing=north": {
+			"model": "arcademod:block/pig_plushie",
+			"y": 180
+		},
+		"facing=east": {
+			"model": "arcademod:block/pig_plushie",
+			"y": 270
+		}
+	}
+}

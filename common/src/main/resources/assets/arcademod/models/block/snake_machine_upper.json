@@ -1,0 +1,11 @@
+{
+	"parent": "block/block",
+	"loader": "arcademod:mesh",
+	"fabric:type": "arcademod:mesh",
+	"mesh": "arcademod:snake_machine_upper",
+	"ambientocclusion": false,
+	"textures": {
+		"texture": "arcademod:block/snake_machine",
+		"particle": "arcademod:block/snake_machine"
+	}
+}

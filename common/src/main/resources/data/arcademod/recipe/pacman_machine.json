@@ -1,0 +1,18 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "redstone",
+	"pattern": [
+		"ygy",
+		"y y",
+		"yry"
+	],
+	"key": {
+		"y": "minecraft:yellow_wool",
+		"g": "minecraft:glass_pane",
+		"r": "minecraft:redstone"
+	},
+	"result": {
+		"id": "arcademod:pacman_machine",
+		"count": 1
+	}
+}

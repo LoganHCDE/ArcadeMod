@@ -1,0 +1,19 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "redstone",
+	"pattern": [
+		"wgw",
+		"yyy",
+		"wrw"
+	],
+	"key": {
+		"w": "#minecraft:planks",
+		"y": "minecraft:yellow_wool",
+		"g": "minecraft:glass_pane",
+		"r": "minecraft:redstone"
+	},
+	"result": {
+		"id": "arcademod:pong_machine",
+		"count": 1
+	}
+}

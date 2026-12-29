@@ -1,0 +1,11 @@
+{
+	"parent": "block/block",
+	"loader": "arcademod:mesh",
+	"fabric:type": "arcademod:mesh",
+	"mesh": "arcademod:tetris_machine_upper",
+	"ambientocclusion": false,
+	"textures": {
+		"texture": "arcademod:block/tetris_machine",
+		"particle": "arcademod:block/tetris_machine"
+	}
+}

@@ -1,0 +1,11 @@
+{
+	"parent": "block/block",
+	"loader": "arcademod:mesh",
+	"fabric:type": "arcademod:mesh",
+	"mesh": "arcademod:space_invaders_machine_upper",
+	"ambientocclusion": false,
+	"textures": {
+		"texture": "arcademod:block/space_invaders_machine",
+		"particle": "arcademod:block/space_invaders_machine"
+	}
+}
