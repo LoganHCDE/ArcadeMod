@@ -4,6 +4,8 @@ Playable arcade machines for Minecraft 1.21.4, on Fabric, Forge, NeoForge and Qu
 
 Place a machine, insert coins, play the game on its screen, and win tickets. Trade the tickets for prizes at the prize counter.
 
+![The machines for Snake, Tetris, Pac-Man, Pong and Space Invaders, and the prize counter](docs/machines.png)
+
 This is a fork of [KenLPham/ArcadeMod](https://github.com/KenLPham/ArcadeMod) by SuperHB, which ended with Minecraft 1.12.2.
 
 ## Download
@@ -44,6 +46,12 @@ Games are free in creative mode. If you close the machine in the middle of a gam
 Use the arrow keys and Enter. Pong uses the mouse. You can change the keys in the controls menu, and the volume in the settings of the machine.
 
 A machine that gets a redstone signal lights up. Server owners can make the signal a requirement, see below.
+
+| | |
+| --- | --- |
+| ![Snake](docs/snake.png) | ![Tetris](docs/tetris.png) |
+| ![Pac-Man](docs/pacman.png) | ![Pong](docs/pong.png) |
+| ![Space Invaders](docs/space_invaders.png) | ![The prize counter](docs/prize_counter.png) |
 
 ## Recipes
 
