@@ -1,0 +1,38 @@
+{
+	"schema_version": 1,
+	"quilt_loader": {
+		"group": "superhb",
+		"id": "${mod_id}",
+		"version": "${version}",
+		"metadata": {
+			"name": "${mod_name}",
+			"description": "${description}",
+			"contributors": {
+				"${mod_author}": "Owner",
+				"fredkotze": "Contributor",
+				"LoganHCDE": "Contributor"
+			},
+			"contact": {
+				"homepage": "${mod_url}",
+				"sources": "${mod_url}",
+				"issues": "${mod_url}/issues"
+			},
+			"license": "${license}",
+			"icon": "icon.png"
+		},
+		"intermediate_mappings": "net.fabricmc:intermediary",
+		"entrypoints": {
+			"main": "superhb.arcademod.fabric.ArcadeModFabric",
+			"client": "superhb.arcademod.fabric.client.ArcadeModFabricClient"
+		},
+		"depends": [
+			{"id": "quilt_loader", "versions": ">=${quilt_loader_version}"},
+			{"id": "fabric-api", "versions": ">=${fabric_version}"},
+			{"id": "minecraft", "versions": "${minecraft_version}"},
+			{"id": "java", "versions": ">=${java_version}"}
+		]
+	},
+	"minecraft": {
+		"environment": "*"
+	}
+}
