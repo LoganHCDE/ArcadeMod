@@ -189,7 +189,7 @@ public class SpaceInvadersScreen extends ArcadeScreen {
 			case GAME_OVER -> {
 				drawCenteredText(graphics, Component.translatable("text.arcademod.gameover"), x, y - 20, WHITE);
 				Component score = Component.translatable("text.arcademod.score").append(": " + game.score());
-				drawText(graphics, score, x - font.width(score), y, WHITE);
+				drawCenteredText(graphics, score, x, y, WHITE);
 			}
 		}
 	}

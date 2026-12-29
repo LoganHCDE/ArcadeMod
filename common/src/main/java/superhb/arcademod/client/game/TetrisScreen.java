@@ -1,5 +1,7 @@
 package superhb.arcademod.client.game;
 
+import java.util.Arrays;
+import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -161,12 +163,11 @@ public class TetrisScreen extends ArcadeScreen {
 			}
 			case CONTROLS -> {
 				drawTitle(graphics, Option.CONTROLS.label);
-				int y = centerY - LINE;
-				for (ArcadeKey key : ArcadeKey.values()) {
-					String name = key == ArcadeKey.UP ? "up.tetris" : key.id();
-					drawText(graphics, keyHint(key, "control.arcademod." + name), x - ARROW_OFFSET, y, WHITE);
-					y += LINE;
-				}
+				List<Component> hints = Arrays.stream(ArcadeKey.values()).map(TetrisScreen::controlHint).toList();
+				// Long key names would run off the board if the lines started at a fixed place.
+				int width = hints.stream().mapToInt(font::width).max().orElse(0);
+				int hintX = Math.max(left + BORDER + 2, x - width / 2);
+				for (int i = 0; i < hints.size(); i++) drawText(graphics, hints.get(i), hintX, centerY + (i - 1) * LINE, WHITE);
 				drawBackHint(graphics);
 			}
 			case SETTINGS -> {
@@ -181,6 +182,10 @@ public class TetrisScreen extends ArcadeScreen {
 				drawCenteredText(graphics, label("text.arcademod.score", tetris.score()), x, centerY - LINE, WHITE);
 			}
 		}
+	}
+
+	private static Component controlHint (ArcadeKey key) {
+		return keyHint(key, "control.arcademod." + (key == ArcadeKey.UP ? "up.tetris" : key.id()));
 	}
 
 	private void drawTitle (GuiGraphics graphics, Component title) {

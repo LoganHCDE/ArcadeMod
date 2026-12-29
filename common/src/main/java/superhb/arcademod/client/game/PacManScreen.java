@@ -209,9 +209,8 @@ public class PacManScreen extends ArcadeScreen {
 			case GAME -> renderGame(graphics);
 			case GAME_OVER -> {
 				drawCenteredText(graphics, Component.translatable("text.arcademod.gameover"), x, y - 20, WHITE);
-				// The score ends at the center instead of being centered.
 				Component score = Component.translatable("text.arcademod.score").append(": " + game.score());
-				drawText(graphics, score, x - font.width(score), y, WHITE);
+				drawCenteredText(graphics, score, x, y, WHITE);
 			}
 		}
 	}

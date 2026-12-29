@@ -234,7 +234,7 @@ public abstract class ArcadeScreen extends Screen {
 		if (coinsRejected) {
 			int cost = machine.game().cost();
 			String key = cost == 1 ? "text.arcademod.needed" : "text.arcademod.needed_plural";
-			drawCenteredText(graphics, Component.literal(cost + " ").append(Component.translatable(key)), x, centerY + 10, RED);
+			drawCenteredText(graphics, Component.translatable(key, cost), x, centerY + 10, RED);
 		}
 	}
 
