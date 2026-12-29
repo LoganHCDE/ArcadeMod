@@ -6,7 +6,6 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -39,7 +38,6 @@ public final class ArcadeModFabric implements ModInitializer {
 
 		ServerLifecycleEvents.SERVER_STARTED.register(ArcadeServer::onServerStarted);
 		ServerLifecycleEvents.SERVER_STOPPING.register(ArcadeServer::onServerStopping);
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> ArcadeServer.onPlayerLeave(handler.player));
 	}
 
 	private static <T> BiConsumer<ResourceLocation, T> to (Registry<? super T> registry) {

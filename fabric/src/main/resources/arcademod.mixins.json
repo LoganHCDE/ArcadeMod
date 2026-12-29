@@ -1,0 +1,9 @@
+{
+	"required": true,
+	"package": "superhb.arcademod.fabric.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"mixins": ["PlayerListMixin"],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}
