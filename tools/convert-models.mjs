@@ -101,6 +101,25 @@ function png (size, pixels) {
 	]);
 }
 
+// Moves the edges of a rectangular texture area inwards to whole pixels. An edge inside a pixel shows a part of that pixel,
+// which is a thin line if the pixel belongs to the next area.
+function snapToPixels (face, textureSize) {
+	const tolerance = 0.06;
+	const inset = 0.02;
+	for (const k of [3, 4]) {
+		const pixels = face.vertices.map(vertex => vertex[k] * textureSize);
+		const start = Math.min(...pixels);
+		const end = Math.max(...pixels);
+		const isStart = pixels.map(pixel => pixel - start < tolerance);
+		// Only straight edges can be moved, and an area needs at least one whole pixel.
+		if (pixels.some((pixel, i) => !isStart[i] && end - pixel > tolerance)) continue;
+		const first = Math.ceil(start - tolerance);
+		const last = Math.floor(end + tolerance);
+		if (last <= first) continue;
+		face.vertices.forEach((vertex, i) => vertex[k] = (isStart[i] ? first + inset : last - inset) / textureSize);
+	}
+}
+
 // Keeps the part of a polygon above (side 1) or below (side -1) a height.
 function clip (vertices, height, side) {
 	const result = [];
@@ -146,8 +165,11 @@ mkdirSync(join(assets, 'meshes'), {recursive: true});
 
 for (const name of ['snake_machine', 'tetris_machine', 'pacman_machine', 'pong_machine', 'space_invaders_machine']) {
 	const faces = readFaces(name);
-	// The snake machine has a real texture.
-	if (name !== 'snake_machine') paint(name, faces, readMaterials(name));
+	// The snake machine has a real texture. Its width is in the header of the file.
+	if (name === 'snake_machine') {
+		const textureSize = readFileSync(join(assets, `textures/block/${name}.png`)).readUInt32BE(16);
+		faces.forEach(face => snapToPixels(face, textureSize));
+	} else paint(name, faces, readMaterials(name));
 	writeMesh(name, faces);
 	writeMesh(`${name}_lower`, half(faces, -1));
 	writeMesh(`${name}_upper`, half(faces, 1));
