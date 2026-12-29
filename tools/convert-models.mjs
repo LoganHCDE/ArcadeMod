@@ -3,7 +3,7 @@
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {crc32, deflateSync} from 'node:zlib';
+import {crc32, deflateSync, inflateSync} from 'node:zlib';
 
 const tools = dirname(fileURLToPath(import.meta.url));
 const assets = join(tools, '../common/src/main/resources/assets/arcademod');
@@ -101,6 +101,67 @@ function png (size, pixels) {
 	]);
 }
 
+// Reads a square PNG with 8 bits per channel and returns the color of a pixel as a number.
+function readTexture (name) {
+	const file = readFileSync(join(assets, `textures/block/${name}.png`));
+	const size = file.readUInt32BE(16);
+	const channels = {2: 3, 6: 4}[file[25]];
+	if (file[24] !== 8 || !channels || file[28]) throw new Error(`${name}.png has an unknown format`);
+	const chunks = [];
+	for (let i = 8; i < file.length; i += file.readUInt32BE(i) + 12) {
+		if (file.toString('latin1', i + 4, i + 8) === 'IDAT') chunks.push(file.subarray(i + 8, i + 8 + file.readUInt32BE(i)));
+	}
+	const data = inflateSync(Buffer.concat(chunks));
+	const stride = size * channels;
+	const pixels = Buffer.alloc(size * stride);
+	for (let y = 0; y < size; y++) {
+		const filter = data[y * (stride + 1)];
+		for (let x = 0; x < stride; x++) {
+			const left = x < channels ? 0 : pixels[y * stride + x - channels];
+			const up = y ? pixels[(y - 1) * stride + x] : 0;
+			const corner = y && x >= channels ? pixels[(y - 1) * stride + x - channels] : 0;
+			const [a, b, c] = [left, up, corner].map(value => Math.abs(left + up - corner - value));
+			const paeth = a <= b && a <= c ? left : b <= c ? up : corner;
+			pixels[y * stride + x] = data[y * (stride + 1) + 1 + x] + [0, left, up, (left + up) >> 1, paeth][filter];
+		}
+	}
+	return {size, color: (x, y) => pixels.readUIntBE((y * size + x) * channels, channels)};
+}
+
+// Points a face of one color to a single pixel. Smaller versions of the texture mix neighboring areas, which would show as
+// lines at the edges of the face. The game never uses them for a single point.
+function flatten (face, texture) {
+	const corners = face.vertices.map(vertex => [vertex[3] * texture.size, vertex[4] * texture.size]);
+	const isInside = (x, y) => {
+		const sides = corners.map(([ax, ay], i) => {
+			const [bx, by] = corners[(i + 1) % corners.length];
+			return (bx - ax) * (y - ay) - (by - ay) * (x - ax);
+		});
+		return sides.every(side => side >= 0) || sides.every(side => side <= 0);
+	};
+	const found = new Map();
+	let count = 0;
+	const [startX, startY] = [0, 1].map(k => Math.floor(Math.min(...corners.map(corner => corner[k]))));
+	const [endX, endY] = [0, 1].map(k => Math.ceil(Math.max(...corners.map(corner => corner[k]))));
+	for (let y = startY; y < endY; y++) {
+		for (let x = startX; x < endX; x++) {
+			if (!isInside(x + 0.5, y + 0.5)) continue;
+			const color = texture.color(x, y);
+			if (!found.has(color)) found.set(color, []);
+			found.get(color).push([x, y]);
+			count++;
+		}
+	}
+	// The rest are edges that belong to the next area.
+	const pixels = [...found.values()].find(pixels => pixels.length > count * 0.97);
+	if (!pixels) return;
+	const [x, y] = pixels[pixels.length >> 1];
+	for (const vertex of face.vertices) {
+		vertex[3] = (x + 0.5) / texture.size;
+		vertex[4] = (y + 0.5) / texture.size;
+	}
+}
+
 // Moves the edges of a rectangular texture area inwards to whole pixels. An edge inside a pixel shows a part of that pixel,
 // which is a thin line if the pixel belongs to the next area.
 function snapToPixels (face, textureSize) {
@@ -165,10 +226,13 @@ mkdirSync(join(assets, 'meshes'), {recursive: true});
 
 for (const name of ['snake_machine', 'tetris_machine', 'pacman_machine', 'pong_machine', 'space_invaders_machine']) {
 	const faces = readFaces(name);
-	// The snake machine has a real texture. Its width is in the header of the file.
+	// The snake machine has a real texture.
 	if (name === 'snake_machine') {
-		const textureSize = readFileSync(join(assets, `textures/block/${name}.png`)).readUInt32BE(16);
-		faces.forEach(face => snapToPixels(face, textureSize));
+		const texture = readTexture(name);
+		for (const face of faces) {
+			snapToPixels(face, texture.size);
+			flatten(face, texture);
+		}
 	} else paint(name, faces, readMaterials(name));
 	writeMesh(name, faces);
 	writeMesh(`${name}_lower`, half(faces, -1));
