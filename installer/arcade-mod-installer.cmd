@@ -52,30 +52,74 @@ arcade-mod-installer.cmd [-Loader fabric|quilt|forge|neoforge] [-Directory <fold
 	exit 0
 }
 
-# Temporary files by the place where they belong.
+# Downloaded files by name. They go to the mods folder when all of them are there.
 $downloads = [ordered]@{}
 
-# Downloads a file unless the right one is already there. Install-Downloads puts it in its place later.
-function Get-VerifiedFile ([string] $Url, [string] $Hash, [string] $Target) {
-	if ((Test-Path -LiteralPath $Target) -and (Get-FileHash -LiteralPath $Target -Algorithm SHA256).Hash -eq $Hash) { return }
-	Write-Host "Downloading $(Split-Path -Leaf $Target)"
+# Downloads a file unless the mods folder already has the right one.
+function Get-VerifiedFile ([string] $Url, [string] $Hash, [string] $Name) {
+	$target = Join-Path $mods $Name
+	if ((Test-Path -LiteralPath $target) -and (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash -eq $Hash) { return }
+	Write-Host "Downloading $Name"
 	$temporary = [IO.Path]::GetTempFileName()
-	$downloads[$Target] = $temporary
+	$downloads[$Name] = $temporary
 	Invoke-WebRequest -UseBasicParsing -Uri $Url -OutFile $temporary
 	$actual = (Get-FileHash -LiteralPath $temporary -Algorithm SHA256).Hash
 	if ($actual -ne $Hash) { throw "The download of $Url is damaged. Expected SHA-256 $Hash, got $actual." }
 }
 
-function Install-Downloads {
-	foreach ($target in $downloads.Keys) { Copy-Item -Force -LiteralPath $downloads[$target] -Destination $target }
+# The version of a Fabric API jar for this Minecraft version. Nothing for other files, such as single modules of it.
+function Get-FabricApiVersion ([string] $Name) {
+	if ($Name -match "^fabric-api-(\d+\.\d+\.\d+)\+$([regex]::Escape($minecraft))\.jar$") { [version]$Matches[1] }
 }
 
 # Whether the folder has a newer Fabric API than the one that this installer would download.
-function Test-FabricApi ([string] $Mods) {
-	$needed = [version]($fabricApi.File -replace '^fabric-api-|\+.*$')
-	[bool](Get-ChildItem -LiteralPath $Mods -Filter "fabric-api-*+$minecraft.jar" | Where-Object {
-		$_.Name -match '^fabric-api-(\d+\.\d+\.\d+)\+' -and [version]$Matches[1] -gt $needed
-	})
+function Test-FabricApi {
+	$needed = Get-FabricApiVersion $fabricApi.File
+	[bool](Get-ChildItem -LiteralPath $mods -File | Where-Object { (Get-FabricApiVersion $_.Name) -gt $needed })
+}
+
+# Replaces old files with the downloaded ones. If a step fails, everything goes back to how it was.
+function Install-Downloads {
+	$staging = Join-Path $mods ".arcademod-$([Guid]::NewGuid().ToString('N'))"
+	$moves = New-Object Collections.Stack
+	$move = {
+		param ($From, $To)
+		[IO.File]::Move($From, $To)
+		$moves.Push(@($From, $To))
+	}
+	$null = [IO.Directory]::CreateDirectory($staging)
+	try {
+		# The copies are on the same drive as the mods folder. A full drive is noticed here, before anything changes.
+		foreach ($name in $downloads.Keys) { [IO.File]::Copy($downloads[$name], (Join-Path $staging "$name.new")) }
+		# Two versions of the same mod would conflict with each other.
+		$old = @(Get-ChildItem -LiteralPath $mods -File | Where-Object {
+			($_.Name -match '^arcademod-(fabric|quilt|forge|neoforge)-.*\.jar$' -and $_.Name -ne $file) -or
+			($needsFabricApi -and (Get-FabricApiVersion $_.Name) -and $_.Name -ne $fabricApi.File) -or
+			$downloads.Contains($_.Name)
+		})
+		foreach ($item in $old) { & $move $item.FullName (Join-Path $staging $item.Name) }
+		foreach ($name in $downloads.Keys) { & $move (Join-Path $staging "$name.new") (Join-Path $mods $name) }
+		foreach ($item in $old) {
+			if ($downloads.Contains($item.Name)) { continue }
+			if (-not (Get-FabricApiVersion $item.Name)) {
+				Write-Host "Removed $($item.Name)"
+				continue
+			}
+			# The player may have added the old Fabric API, so it stays under another name.
+			$disabled = "$($item.Name).disabled"
+			for ($i = 2; Test-Path -LiteralPath (Join-Path $mods $disabled); $i++) { $disabled = "$($item.Name).disabled$i" }
+			& $move (Join-Path $staging $item.Name) (Join-Path $mods $disabled)
+			Write-Host "Turned off $($item.Name), it is now called $disabled"
+		}
+		$moves.Clear()
+	} finally {
+		# This also runs after Ctrl+C. The list is empty if everything worked.
+		while ($moves.Count) {
+			$from, $to = $moves.Pop()
+			try { [IO.File]::Move($to, $from) } catch { throw "Could not put your old files back. They are in $staging" }
+		}
+		Remove-Item -Recurse -Force -LiteralPath $staging
+	}
 }
 
 function Test-LoaderInstalled ([string] $Id) {
@@ -123,25 +167,11 @@ try {
 	$null = [IO.Directory]::CreateDirectory($mods)
 	$Loader = $Loader.ToLowerInvariant()
 	$file = "arcademod-$Loader-$minecraft-$version.jar"
-	$needsFabricApi = $Loader -in 'fabric', 'quilt' -and -not (Test-FabricApi $mods)
+	$needsFabricApi = $Loader -in 'fabric', 'quilt' -and -not (Test-FabricApi)
 
 	# Nothing that is already installed changes before all downloads succeeded.
-	if ($needsFabricApi) { Get-VerifiedFile $fabricApi.Url $fabricApi.Hash (Join-Path $mods $fabricApi.File) }
-	Get-VerifiedFile "$Source/$file" $loaders[$Loader].Hash (Join-Path $mods $file)
-
-	# Two versions of the same mod would conflict with each other.
-	Get-ChildItem -LiteralPath $mods -File | Where-Object { $_.Name -match '^arcademod-(fabric|quilt|forge|neoforge)-.*\.jar$' -and $_.Name -ne $file } | ForEach-Object {
-		Write-Host "Removing $($_.Name)"
-		Remove-Item -Force -LiteralPath $_.FullName
-	}
-	if ($needsFabricApi) {
-		Get-ChildItem -LiteralPath $mods -Filter "fabric-api-*+$minecraft.jar" | Where-Object Name -NE $fabricApi.File | ForEach-Object {
-			$disabled = "$($_.Name).disabled"
-			for ($i = 2; Test-Path -LiteralPath (Join-Path $mods $disabled); $i++) { $disabled = "$($_.Name).disabled$i" }
-			Write-Host "Turning off $($_.Name), it is now called $disabled"
-			Move-Item -LiteralPath $_.FullName -Destination (Join-Path $mods $disabled)
-		}
-	}
+	if ($needsFabricApi) { Get-VerifiedFile $fabricApi.Url $fabricApi.Hash $fabricApi.File }
+	Get-VerifiedFile "$Source/$file" $loaders[$Loader].Hash $file
 	Install-Downloads
 
 	Write-Host ''
@@ -156,8 +186,10 @@ try {
 	exit 0
 } catch {
 	Write-Host ''
-	Write-Host "Not installed: $($_.Exception.Message)" -ForegroundColor Red
-	if ($_.Exception -is [IO.IOException]) { Write-Host 'Close Minecraft if it is running, then try again.' -ForegroundColor Red }
+	$problem = $_.Exception
+	if ($problem -is [Management.Automation.MethodInvocationException]) { $problem = $problem.InnerException }
+	Write-Host "Not installed: $($problem.Message)" -ForegroundColor Red
+	if ($problem -is [IO.IOException]) { Write-Host 'Close Minecraft if it is running, then try again.' -ForegroundColor Red }
 	exit 1
 } finally {
 	$downloads.Values | ForEach-Object { Remove-Item -Force -LiteralPath $_ }

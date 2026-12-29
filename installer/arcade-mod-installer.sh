@@ -13,7 +13,8 @@ fabric_api_hash='@FABRIC_API_SHA256@'
 loader=''
 directory=''
 ask=true
-partial=''
+staging=''
+finished=false
 
 fail () {
 	printf '\nNot installed: %s\n' "$1" >&2
@@ -53,6 +54,7 @@ is_loader_installed () {
 
 # The script itself may come from a pipe, so answers are read from the terminal.
 prompt () {
+	( : </dev/tty ) 2>/dev/null || fail 'There is no terminal to ask questions in. Use --loader, --directory and --yes.'
 	printf '%s' "$1" >/dev/tty
 	IFS= read -r answer </dev/tty || answer=''
 }
@@ -63,30 +65,95 @@ sha256 () {
 	fi
 }
 
+# Downloads a file into the staging folder unless the mods folder already has the right one.
 download () {
-	if [ -f "$3" ] && [ "$(sha256 "$3")" = "$2" ]; then return; fi
-	echo "Downloading ${3##*/}"
-	partial="$3.part"
-	if command -v curl >/dev/null 2>&1; then curl -fsSL "$1" >"$partial" || fail "Could not download $1"
-	elif command -v wget >/dev/null 2>&1; then wget -qO - "$1" >"$partial" || fail "Could not download $1"
+	if [ -f "$mods/$3" ] && [ "$(sha256 "$mods/$3")" = "$2" ]; then return; fi
+	echo "Downloading $3"
+	if command -v curl >/dev/null 2>&1; then curl -fsSL "$1" >"$staging/new/$3" || fail "Could not download $1"
+	elif command -v wget >/dev/null 2>&1; then wget -qO - "$1" >"$staging/new/$3" || fail "Could not download $1"
 	else fail 'curl or wget is needed.'
 	fi
-	actual=$(sha256 "$partial")
+	actual=$(sha256 "$staging/new/$3")
 	[ "$actual" = "$2" ] || fail "The download of $1 is damaged. Expected SHA-256 $2, got $actual."
-	mv -f "$partial" "$3"
-	partial=''
+}
+
+# Prints the version of a Fabric API jar for this Minecraft version. Fails for other files, such as single modules of it.
+fabric_api_version () {
+	expr "${1##*/}" : 'fabric-api-\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)+'"$minecraft"'\.jar$'
 }
 
 # Whether the mods folder has a newer Fabric API than the one that this installer would download.
 has_newer_fabric_api () {
-	for found in "$mods"/fabric-api-*+"$minecraft".jar; do
-		[ -f "$found" ] || continue
-		printf '%s\n%s\n' "${found##*/fabric-api-}" "${fabric_api_file#fabric-api-}" | awk -F '[.+]' '
-			NR == 1 { major = $1; minor = $2; patch = $3 }
-			NR == 2 { exit !(major != $1 ? major > $1 + 0 : minor != $2 ? minor > $2 + 0 : patch > $3 + 0) }
-		' && return 0
+	needed=$(fabric_api_version "$fabric_api_file")
+	for found in "$mods"/fabric-api-*.jar; do
+		found_version=$(fabric_api_version "$found") || continue
+		printf '%s.%s\n' "$found_version" "$needed" | awk -F . '{ exit !($1 != $4 ? $1 > $4 : $2 != $5 ? $2 > $5 : $3 > $6) }' && return 0
 	done
 	return 1
+}
+
+# Replaces old files with the downloaded ones. The old ones stay in the staging folder until everything is in place.
+install_files () {
+	for old in "$mods"/arcademod-fabric-*.jar "$mods"/arcademod-quilt-*.jar "$mods"/arcademod-forge-*.jar "$mods"/arcademod-neoforge-*.jar; do
+		# Two versions of the same mod would conflict with each other.
+		if [ -f "$old" ] && { [ "$old" != "$mods/$file" ] || [ -f "$staging/new/$file" ]; }; then
+			mv "$old" "$staging/old/" || return 1
+		fi
+	done
+	if [ "$needs_fabric_api" = true ]; then
+		for old in "$mods"/fabric-api-*.jar; do
+			fabric_api_version "$old" >/dev/null || continue
+			if [ "$old" != "$mods/$fabric_api_file" ] || [ -f "$staging/new/$fabric_api_file" ]; then
+				mv "$old" "$staging/old/" || return 1
+			fi
+		done
+	fi
+	for new in "$staging/new"/*.jar; do
+		[ -f "$new" ] || continue
+		echo "${new##*/}" >>"$staging/installed"
+		mv "$new" "$mods/" || return 1
+	done
+}
+
+# Undoes install_files.
+restore_files () {
+	if [ -f "$staging/installed" ]; then
+		while IFS= read -r new; do rm -f "$mods/$new"; done <"$staging/installed"
+	fi
+	for old in "$staging/old"/*.jar; do
+		[ ! -f "$old" ] || mv "$old" "$mods/" || return 1
+	done
+}
+
+# Keeps an old Fabric API under another name, because the player may have added it. Old versions of this mod go away.
+clear_old_files () {
+	for old in "$staging/old"/*.jar; do
+		[ -f "$old" ] || continue
+		old_name=${old##*/}
+		if [ "$old_name" = "$file" ] || [ "$old_name" = "$fabric_api_file" ]; then continue; fi
+		if ! fabric_api_version "$old" >/dev/null; then
+			echo "Removed $old_name"
+			continue
+		fi
+		disabled="$old_name.disabled"
+		number=2
+		while [ -e "$mods/$disabled" ]; do
+			disabled="$old_name.disabled$number"
+			number=$((number + 1))
+		done
+		mv "$old" "$mods/$disabled"
+		echo "Turned off $old_name, it is now called $disabled"
+	done
+}
+
+# Runs at every exit, also after an error or Ctrl+C.
+clean_up () {
+	[ -n "$staging" ] || return 0
+	if [ "$finished" = false ] && ! restore_files; then
+		echo "Your old files are in $staging/old. Move them back to $mods." >&2
+		return 0
+	fi
+	rm -rf "$staging"
 }
 
 ask_loader () {
@@ -115,7 +182,9 @@ ask_loader () {
 	done
 }
 
-trap '[ -z "$partial" ] || rm -f "$partial"' EXIT
+trap clean_up EXIT
+trap 'exit 130' INT
+trap 'exit 143' HUP TERM
 
 while [ $# -gt 0 ]; do
 	case $1 in
@@ -165,33 +234,15 @@ case $loader in
 esac
 
 # Nothing that is already installed changes before all downloads succeeded.
+staging=$(mktemp -d "$mods/.arcademod-XXXXXX") || fail "Could not write to $mods"
+mkdir "$staging/new" "$staging/old"
 if [ "$needs_fabric_api" = true ]; then
-	download "$fabric_api_url" "$fabric_api_hash" "$mods/$fabric_api_file"
+	download "$fabric_api_url" "$fabric_api_hash" "$fabric_api_file"
 fi
-download "$source_url/$file" "$hash" "$mods/$file"
-
-# Two versions of the same mod would conflict with each other.
-for old in "$mods"/arcademod-fabric-*.jar "$mods"/arcademod-quilt-*.jar "$mods"/arcademod-forge-*.jar "$mods"/arcademod-neoforge-*.jar; do
-	if [ -f "$old" ] && [ "$old" != "$mods/$file" ]; then
-		echo "Removing ${old##*/}"
-		rm -f "$old"
-	fi
-done
-
-if [ "$needs_fabric_api" = true ]; then
-	for old in "$mods"/fabric-api-*+"$minecraft".jar; do
-		if [ -f "$old" ] && [ "$old" != "$mods/$fabric_api_file" ]; then
-			disabled="$old.disabled"
-			number=2
-			while [ -e "$disabled" ]; do
-				disabled="$old.disabled$number"
-				number=$((number + 1))
-			done
-			echo "Turning off ${old##*/}, it is now called ${disabled##*/}"
-			mv "$old" "$disabled"
-		fi
-	done
-fi
+download "$source_url/$file" "$hash" "$file"
+install_files || fail 'Could not replace the old files.'
+clear_old_files
+finished=true
 
 echo
 echo "Arcade Mod is in $mods"
