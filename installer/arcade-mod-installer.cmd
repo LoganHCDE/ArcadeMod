@@ -176,6 +176,7 @@ try {
 
 	Write-Host ''
 	Write-Host "Arcade Mod is in $mods" -ForegroundColor Green
+	Write-Host "If Minecraft is running, restart it."
 	# Only the normal Minecraft folder tells which loaders are installed.
 	if ((Test-Path -LiteralPath (Join-Path $Directory 'launcher_profiles.json')) -and -not (Test-LoaderInstalled $Loader)) {
 		$name = $loaders[$Loader].Name

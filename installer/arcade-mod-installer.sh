@@ -246,6 +246,7 @@ finished=true
 
 echo
 echo "Arcade Mod is in $mods"
+echo "If Minecraft is running, restart it."
 # Only the normal Minecraft folder tells which loaders are installed.
 if [ -f "$directory/launcher_profiles.json" ] && ! is_loader_installed; then
 	echo "$name for Minecraft $minecraft is not installed yet. Get it from $page"
