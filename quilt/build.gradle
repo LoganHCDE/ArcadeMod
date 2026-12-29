@@ -1,0 +1,16 @@
+plugins {
+    id 'multiloader-common'
+}
+
+// Quilt has no API release of its own for 1.21.4, so the Quilt jar carries the Fabric build's
+// classes with native Quilt metadata.
+evaluationDependsOn(':fabric')
+
+def fabricJar = project(':fabric').tasks.named('remapJar')
+
+jar {
+    dependsOn fabricJar
+    from({ zipTree(fabricJar.get().archiveFile) }) {
+        exclude 'fabric.mod.json', 'META-INF/MANIFEST.MF', "LICENSE_${mod_id}"
+    }
+}

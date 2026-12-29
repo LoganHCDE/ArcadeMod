@@ -1,45 +1,24 @@
-## Based on GitHub's Eclipse .gitignore
-
-run/
-out/
-.gradle/
+# Build output
 build/
-gradle-app.setting
+.gradle/
+bin/
+out/
+run/
+runs/
+logs/
+*.log
 
-## IntelliJ IDEA
-
+# IDE
 .idea/
 *.iml
-*.iws
 *.ipr
-
-## Eclipse
-
-eclipse/
-*.pydevproject
-.project
-.metadata
-bin/
-tmp/
-*.tmp
-*.bak
-*.swp
-*~.nib
-local.properties
+*.iws
 .classpath
+.project
 .settings/
-.loadpath
+.vscode/
+eclipse/
 
-# External tool builders
-.externalToolBuilders/
-
-# Locally stored "Eclipse launch configurations"
-*.launch
-
-# CDT-specific
-.cproject
-
-# PDT-specific
-.buildpath
-*.txt
+# OS
 .DS_Store
+Thumbs.db

@@ -1,0 +1,70 @@
+plugins {
+    id 'java-library'
+}
+
+base {
+    archivesName = "${mod_id}-${project.name}-${minecraft_version}"
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(java_version)
+}
+
+repositories {
+    mavenCentral()
+    maven { name = 'ParchmentMC'; url = 'https://maven.parchmentmc.org/'; content { includeGroup 'org.parchmentmc.data' } }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = Integer.parseInt(java_version)
+}
+
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+jar {
+    from(rootProject.file('LICENSE')) {
+        rename { "${it}_${mod_id}" }
+    }
+    manifest {
+        attributes([
+                'Specification-Title'   : mod_name,
+                'Specification-Vendor'  : mod_author,
+                'Specification-Version' : version,
+                'Implementation-Title'  : project.name,
+                'Implementation-Version': version,
+                'Implementation-Vendor' : mod_author,
+                'Built-On-Minecraft'    : minecraft_version
+        ])
+    }
+}
+
+processResources {
+    // Every property used in a metadata template must be listed here.
+    def props = [
+            version             : version,
+            minecraft_version   : minecraft_version,
+            mod_id              : mod_id,
+            mod_name            : mod_name,
+            mod_author          : mod_author,
+            mod_contributors    : mod_contributors,
+            mod_url             : mod_url,
+            license             : license,
+            description         : description,
+            java_version        : java_version,
+            fabric_version      : fabric_version,
+            fabric_loader_version: fabric_loader_version,
+            quilt_loader_version: quilt_loader_version,
+            forge_version       : forge_version,
+            neoforge_version    : neoforge_version
+    ].collectEntries { k, v -> [(k): v.toString()] }
+    props.description = rootProject.properties['description'].toString()
+
+    inputs.properties(props)
+    filesMatching(['META-INF/mods.toml', 'META-INF/neoforge.mods.toml', 'fabric.mod.json', 'quilt.mod.json', 'arcademod.properties']) {
+        expand props
+    }
+}
