@@ -6,7 +6,6 @@ import net.minecraft.network.chat.Component;
 import superhb.arcademod.ArcadeMod;
 import superhb.arcademod.client.ArcadeKey;
 import superhb.arcademod.client.gui.ArcadeScreen;
-import superhb.arcademod.game.ArcadeGame;
 import superhb.arcademod.game.spaceinvaders.Formation;
 import superhb.arcademod.game.spaceinvaders.Formation.Invader;
 import superhb.arcademod.game.spaceinvaders.SpaceInvadersGame;
@@ -16,6 +15,7 @@ import superhb.arcademod.game.spaceinvaders.SpaceInvadersGame.MysteryShip;
 import superhb.arcademod.game.spaceinvaders.SpaceInvadersGame.Phase;
 import superhb.arcademod.game.spaceinvaders.SpaceInvadersGame.Shot;
 import superhb.arcademod.game.spaceinvaders.SpaceInvadersGame.Steering;
+import superhb.arcademod.network.OpenMachinePayload;
 import superhb.arcademod.registry.ArcadeSounds;
 
 public class SpaceInvadersScreen extends ArcadeScreen {
@@ -78,8 +78,8 @@ public class SpaceInvadersScreen extends ArcadeScreen {
 	private ArcadeKey lastArrow = ArcadeKey.LEFT;
 	private int gameOverTicks;
 
-	public SpaceInvadersScreen (boolean coinsRequired) {
-		super(ArcadeGame.SPACE_INVADERS, coinsRequired, ArcadeMod.id("textures/gui/spaceinvaders.png"), 512, GUI_WIDTH, GUI_HEIGHT, 0.8F);
+	public SpaceInvadersScreen (OpenMachinePayload machine) {
+		super(machine, ArcadeMod.id("textures/gui/spaceinvaders.png"), 512, GUI_WIDTH, GUI_HEIGHT, 0.8F);
 	}
 
 	@Override

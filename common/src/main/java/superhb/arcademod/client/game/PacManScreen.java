@@ -5,7 +5,6 @@ import net.minecraft.network.chat.Component;
 import superhb.arcademod.ArcadeMod;
 import superhb.arcademod.client.ArcadeKey;
 import superhb.arcademod.client.gui.ArcadeScreen;
-import superhb.arcademod.game.ArcadeGame;
 import superhb.arcademod.game.pacman.Direction;
 import superhb.arcademod.game.pacman.Ghost;
 import superhb.arcademod.game.pacman.Maze;
@@ -14,6 +13,7 @@ import superhb.arcademod.game.pacman.PacManGame;
 import superhb.arcademod.game.pacman.PacManGame.Background;
 import superhb.arcademod.game.pacman.PacManGame.Event;
 import superhb.arcademod.game.pacman.PacManGame.Phase;
+import superhb.arcademod.network.OpenMachinePayload;
 import superhb.arcademod.registry.ArcadeSounds;
 
 public class PacManScreen extends ArcadeScreen {
@@ -84,8 +84,8 @@ public class PacManScreen extends ArcadeScreen {
 	/** Part of the "waka waka" sound that comes next. */
 	private int waka;
 
-	public PacManScreen (boolean coinsRequired) {
-		super(ArcadeGame.PACMAN, coinsRequired, ArcadeMod.id("textures/gui/pacman.png"), 512, GUI_WIDTH, GUI_HEIGHT, 0.8F);
+	public PacManScreen (OpenMachinePayload machine) {
+		super(machine, ArcadeMod.id("textures/gui/pacman.png"), 512, GUI_WIDTH, GUI_HEIGHT, 0.8F);
 	}
 
 	@Override

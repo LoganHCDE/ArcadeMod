@@ -6,8 +6,8 @@ import net.minecraft.sounds.SoundEvent;
 import superhb.arcademod.ArcadeMod;
 import superhb.arcademod.client.ArcadeKey;
 import superhb.arcademod.client.gui.ArcadeScreen;
-import superhb.arcademod.game.ArcadeGame;
 import superhb.arcademod.game.pong.PongGame;
+import superhb.arcademod.network.OpenMachinePayload;
 import superhb.arcademod.registry.ArcadeSounds;
 
 public class PongScreen extends ArcadeScreen {
@@ -49,8 +49,8 @@ public class PongScreen extends ArcadeScreen {
 	private Option option = Option.START;
 	private PongGame pong;
 
-	public PongScreen (boolean coinsRequired) {
-		super(ArcadeGame.PONG, coinsRequired, ArcadeMod.id("textures/gui/pong.png"), 512, GUI_WIDTH, GUI_HEIGHT, 1);
+	public PongScreen (OpenMachinePayload machine) {
+		super(machine, ArcadeMod.id("textures/gui/pong.png"), 512, GUI_WIDTH, GUI_HEIGHT, 1);
 	}
 
 	@Override

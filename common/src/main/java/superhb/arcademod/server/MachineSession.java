@@ -1,5 +1,6 @@
 package superhb.arcademod.server;
 
+import net.minecraft.core.GlobalPos;
 import superhb.arcademod.game.ArcadeGame;
 
 /**
@@ -7,23 +8,38 @@ import superhb.arcademod.game.ArcadeGame;
  * this class decides whether that is allowed.
  */
 final class MachineSession {
-	private static final int TICKS_PER_MINUTE = 20 * 60;
-	/** Allowance on top of the time based limit, covers rewards that are paid at once such as winning Pong. */
-	private static final int BASE_TICKETS = 10;
-
+	private final int id;
 	private final ArcadeGame game;
+	private final GlobalPos pos;
 	private final boolean coinsRequired;
+	private final TicketAllowance allowance;
 	private boolean paid;
 	private boolean playing;
-	private long startedAt;
 
-	MachineSession (ArcadeGame game, boolean coinsRequired) {
+	/** @param id tells the packets for this session apart from late ones for an earlier session of the same player */
+	MachineSession (int id, ArcadeGame game, GlobalPos pos, boolean coinsRequired, TicketAllowance allowance) {
+		this.id = id;
 		this.game = game;
+		this.pos = pos;
 		this.coinsRequired = coinsRequired;
+		this.allowance = allowance;
+	}
+
+	int id () {
+		return id;
 	}
 
 	ArcadeGame game () {
 		return game;
+	}
+
+	/** Where the machine is. */
+	GlobalPos pos () {
+		return pos;
+	}
+
+	boolean coinsRequired () {
+		return coinsRequired;
 	}
 
 	/** Whether the machine takes coins right now. False while a game runs or when it was already paid for. */
@@ -40,7 +56,7 @@ final class MachineSession {
 		if (playing || (coinsRequired && !paid)) return false;
 		paid = false;
 		playing = true;
-		startedAt = gameTime;
+		allowance.startGame(gameTime, game.ticketsPerMinute());
 		return true;
 	}
 
@@ -48,9 +64,7 @@ final class MachineSession {
 	int finish (int claimedTickets, long gameTime) {
 		if (!playing) return 0;
 		playing = false;
-		long elapsed = Math.max(0, gameTime - startedAt);
-		long limit = BASE_TICKETS + elapsed * game.ticketsPerMinute() / TICKS_PER_MINUTE;
-		return (int)Math.clamp(claimedTickets, 0L, limit);
+		return allowance.claim(claimedTickets, gameTime, game.ticketsPerMinute());
 	}
 
 	/** Leaves the machine. Returns the number of coins to give back, which is zero once a game was started. */

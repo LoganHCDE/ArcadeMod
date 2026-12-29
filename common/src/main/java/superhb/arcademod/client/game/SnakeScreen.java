@@ -6,10 +6,10 @@ import net.minecraft.network.chat.MutableComponent;
 import superhb.arcademod.ArcadeMod;
 import superhb.arcademod.client.ArcadeKey;
 import superhb.arcademod.client.gui.ArcadeScreen;
-import superhb.arcademod.game.ArcadeGame;
 import superhb.arcademod.game.snake.SnakeGame;
 import superhb.arcademod.game.snake.SnakeGame.Cell;
 import superhb.arcademod.game.snake.SnakeGame.Direction;
+import superhb.arcademod.network.OpenMachinePayload;
 
 public class SnakeScreen extends ArcadeScreen {
 	private static final int GUI_WIDTH = 150;
@@ -56,8 +56,8 @@ public class SnakeScreen extends ArcadeScreen {
 	private SnakeGame snake;
 	private int ticks;
 
-	public SnakeScreen (boolean coinsRequired) {
-		super(ArcadeGame.SNAKE, coinsRequired, ArcadeMod.id("textures/gui/snake.png"), 256, GUI_WIDTH, GUI_HEIGHT, 1);
+	public SnakeScreen (OpenMachinePayload machine) {
+		super(machine, ArcadeMod.id("textures/gui/snake.png"), 256, GUI_WIDTH, GUI_HEIGHT, 1);
 	}
 
 	@Override

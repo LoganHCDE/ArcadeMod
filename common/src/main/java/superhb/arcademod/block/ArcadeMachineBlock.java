@@ -68,6 +68,11 @@ public class ArcadeMachineBlock extends HorizontalDirectionalBlock {
 		return state.getValue(POWERED) ? POWERED_LIGHT : 0;
 	}
 
+	/** Whether the machine has power or does not need it. */
+	public static boolean isUsable (BlockState state) {
+		return !ArcadeConfig.requireRedstone() || state.getValue(POWERED);
+	}
+
 	public ArcadeGame game () {
 		return game;
 	}
@@ -85,10 +90,10 @@ public class ArcadeMachineBlock extends HorizontalDirectionalBlock {
 	@Override
 	protected InteractionResult useWithoutItem (BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (player instanceof ServerPlayer serverPlayer) {
-			if (ArcadeConfig.requireRedstone() && !state.getValue(POWERED)) {
-				player.displayClientMessage(Component.translatable("text.arcademod.no_power"), true);
+			if (isUsable(state)) {
+				ArcadeServer.openMachine(serverPlayer, pos, game);
 			} else {
-				ArcadeServer.openMachine(serverPlayer, game);
+				player.displayClientMessage(Component.translatable("text.arcademod.no_power"), true);
 			}
 		}
 		return InteractionResult.SUCCESS;
@@ -111,12 +116,12 @@ public class ArcadeMachineBlock extends HorizontalDirectionalBlock {
 		level.setBlock(pos.above(), state.setValue(HALF, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
 	}
 
-	/** Removes this half when the other one is gone. */
+	/** Removes this half when the other one is gone and copies its power, since a signal may only reach one of them. */
 	@Override
 	protected BlockState updateShape (BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighbor, RandomSource random) {
 		if (direction == directionToOtherHalf(state)) {
 			boolean complete = neighbor.is(this) && neighbor.getValue(HALF) != state.getValue(HALF);
-			if (!complete) return Blocks.AIR.defaultBlockState();
+			return complete ? state.setValue(POWERED, neighbor.getValue(POWERED)) : Blocks.AIR.defaultBlockState();
 		}
 		return super.updateShape(state, level, ticks, pos, direction, neighborPos, neighbor, random);
 	}

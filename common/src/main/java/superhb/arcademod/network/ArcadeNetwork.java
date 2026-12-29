@@ -21,6 +21,7 @@ public final class ArcadeNetwork {
 	/** The handlers are lambdas on purpose: a dedicated server must never load {@link ClientPayloadHandler}. */
 	public static void registerClientbound (Clientbound registrar) {
 		registrar.register(OpenMachinePayload.TYPE, OpenMachinePayload.CODEC, payload -> ClientPayloadHandler.openMachine(payload));
+		registrar.register(CloseMachinePayload.TYPE, CloseMachinePayload.CODEC, payload -> ClientPayloadHandler.closeMachine(payload));
 		registrar.register(CoinResultPayload.TYPE, CoinResultPayload.CODEC, payload -> ClientPayloadHandler.coinResult(payload));
 		registrar.register(OpenPrizeCounterPayload.TYPE, OpenPrizeCounterPayload.CODEC, payload -> ClientPayloadHandler.openPrizeCounter(payload));
 		registrar.register(PurchaseResultPayload.TYPE, PurchaseResultPayload.CODEC, payload -> ClientPayloadHandler.purchaseResult(payload));

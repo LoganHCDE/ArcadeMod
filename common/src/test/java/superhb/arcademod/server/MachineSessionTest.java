@@ -11,7 +11,11 @@ class MachineSessionTest {
 	private static final ArcadeGame GAME = ArcadeGame.TETRIS;
 	private static final long MINUTE = 20 * 60;
 
-	private final MachineSession session = new MachineSession(GAME, true);
+	private final MachineSession session = session(true);
+
+	private static MachineSession session (boolean coinsRequired) {
+		return new MachineSession(1, GAME, null, coinsRequired, new TicketAllowance());
+	}
 
 	private void payAndStart (long time) {
 		session.pay();
@@ -39,7 +43,7 @@ class MachineSessionTest {
 
 	@Test
 	void freeMachinesStartWithoutCoins () {
-		MachineSession free = new MachineSession(GAME, false);
+		MachineSession free = session(false);
 		assertFalse(free.acceptsCoins());
 		assertTrue(free.start(0));
 		assertEquals(0, free.close());
@@ -57,17 +61,43 @@ class MachineSessionTest {
 	void ticketsAreCappedByPlayTime () {
 		payAndStart(100);
 		assertEquals(10, session.finish(Integer.MAX_VALUE, 100));
-		payAndStart(100);
-		assertEquals(10 + GAME.ticketsPerMinute() / 2, session.finish(Integer.MAX_VALUE, 100 + MINUTE / 2));
-		payAndStart(100);
-		assertEquals(7, session.finish(7, 100 + MINUTE));
+		payAndStart(MINUTE);
+		assertEquals(10 + GAME.ticketsPerMinute() / 2, session.finish(Integer.MAX_VALUE, MINUTE + MINUTE / 2));
+		payAndStart(2 * MINUTE);
+		assertEquals(7, session.finish(7, 3 * MINUTE));
+	}
+
+	@Test
+	void manyShortGamesDoNotPayTheStartingTicketsAgain () {
+		int tickets = 0;
+		for (int i = 0; i < 100; i++) {
+			payAndStart(100);
+			tickets += session.finish(Integer.MAX_VALUE, 100);
+		}
+		assertEquals(10, tickets);
+	}
+
+	@Test
+	void anotherMachineDoesNotPayTheStartingTicketsAgain () {
+		TicketAllowance allowance = new TicketAllowance();
+		for (ArcadeGame game : ArcadeGame.values()) {
+			MachineSession visit = new MachineSession(1, game, null, false, allowance);
+			assertTrue(visit.start(100));
+			assertEquals(game == ArcadeGame.SNAKE ? 10 : 0, visit.finish(Integer.MAX_VALUE, 100));
+		}
+	}
+
+	@Test
+	void waitingDoesNotRaiseTheAllowance () {
+		payAndStart(100 * MINUTE);
+		assertEquals(10, session.finish(Integer.MAX_VALUE, 100 * MINUTE));
 	}
 
 	@Test
 	void impossibleClaimsPayNothingExtra () {
 		payAndStart(100);
 		assertEquals(0, session.finish(-5, 200));
-		payAndStart(100);
+		payAndStart(200);
 		assertEquals(10, session.finish(1000, 0));
 	}
 

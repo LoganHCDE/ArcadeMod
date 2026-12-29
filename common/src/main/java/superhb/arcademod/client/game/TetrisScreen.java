@@ -6,10 +6,10 @@ import net.minecraft.network.chat.MutableComponent;
 import superhb.arcademod.ArcadeMod;
 import superhb.arcademod.client.ArcadeKey;
 import superhb.arcademod.client.gui.ArcadeScreen;
-import superhb.arcademod.game.ArcadeGame;
 import superhb.arcademod.game.tetris.TetrisGame;
 import superhb.arcademod.game.tetris.Tetromino;
 import superhb.arcademod.game.tetris.Tetromino.Cell;
+import superhb.arcademod.network.OpenMachinePayload;
 import superhb.arcademod.registry.ArcadeSounds;
 
 public class TetrisScreen extends ArcadeScreen {
@@ -51,8 +51,8 @@ public class TetrisScreen extends ArcadeScreen {
 	private TetrisGame tetris;
 	private int gameOverTicks;
 
-	public TetrisScreen (boolean coinsRequired) {
-		super(ArcadeGame.TETRIS, coinsRequired, ArcadeMod.id("textures/gui/tetrominoes.png"), 256, GUI_WIDTH, GUI_HEIGHT, 0.9F);
+	public TetrisScreen (OpenMachinePayload machine) {
+		super(machine, ArcadeMod.id("textures/gui/tetrominoes.png"), 256, GUI_WIDTH, GUI_HEIGHT, 0.9F);
 	}
 
 	@Override

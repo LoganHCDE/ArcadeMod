@@ -4,6 +4,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
 
 /** Takes items from and gives items to players. */
 final class Inventories {
@@ -25,12 +26,15 @@ final class Inventories {
 		return true;
 	}
 
-	/** Gives the items, split into valid stacks. What does not fit is dropped at the player's feet. */
+	/** Gives the items, split into valid stacks. They are dropped if they don't fit or if a dead player would lose them. */
 	static void give (ServerPlayer player, ItemStack prototype, int count) {
+		boolean losesInventory = player.isDeadOrDying() && !player.serverLevel().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY);
 		int remaining = count;
 		while (remaining > 0) {
 			int size = Math.min(remaining, prototype.getMaxStackSize());
-			player.getInventory().placeItemBackInInventory(prototype.copyWithCount(size));
+			ItemStack stack = prototype.copyWithCount(size);
+			if (losesInventory) player.drop(stack, true, false);
+			else player.getInventory().placeItemBackInInventory(stack);
 			remaining -= size;
 		}
 		player.containerMenu.broadcastChanges();

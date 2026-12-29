@@ -22,8 +22,8 @@ import superhb.arcademod.ArcadeMod;
 import superhb.arcademod.client.ArcadeKey;
 import superhb.arcademod.client.sound.LoopingSound;
 import superhb.arcademod.config.ClientConfig;
-import superhb.arcademod.game.ArcadeGame;
 import superhb.arcademod.network.MachineActionPayload;
+import superhb.arcademod.network.OpenMachinePayload;
 import superhb.arcademod.platform.Platform;
 import superhb.arcademod.registry.ArcadeSounds;
 
@@ -41,8 +41,7 @@ public abstract class ArcadeScreen extends Screen {
 	private static final int ARROWS_SIZE = 128;
 	private static final int BUTTON_HEIGHT = 20;
 
-	private final ArcadeGame game;
-	private final boolean coinsRequired;
+	private final OpenMachinePayload machine;
 	private final ResourceLocation texture;
 	private final int textureSize;
 	private final int guiWidth;
@@ -66,23 +65,27 @@ public abstract class ArcadeScreen extends Screen {
 	private final Map<SoundEvent, LoopingSound> loops = new HashMap<>();
 
 	/**
-	 * @param coinsRequired  whether the player has to pay for each game
+	 * @param machine        what the server said about the machine
 	 * @param texture        square texture that contains the background of the machine at (0, 0)
 	 * @param textureSize    width and height of the texture file
 	 * @param guiWidth       width of the background
 	 * @param guiHeight      height of the background
 	 * @param preferredScale scale of the machine, reduced automatically if the window is too small
 	 */
-	protected ArcadeScreen (ArcadeGame game, boolean coinsRequired, ResourceLocation texture, int textureSize, int guiWidth, int guiHeight, float preferredScale) {
-		super(Component.translatable(game.translationKey()));
-		this.game = game;
-		this.coinsRequired = coinsRequired;
+	protected ArcadeScreen (OpenMachinePayload machine, ResourceLocation texture, int textureSize, int guiWidth, int guiHeight, float preferredScale) {
+		super(Component.translatable(machine.game().translationKey()));
+		this.machine = machine;
 		this.texture = texture;
 		this.textureSize = textureSize;
 		this.guiWidth = guiWidth;
 		this.guiHeight = guiHeight;
 		this.preferredScale = preferredScale;
-		waitingForCoins = coinsRequired;
+		waitingForCoins = machine.coinsRequired();
+	}
+
+	/** Identifies the visit to the machine that this screen belongs to. */
+	public final int session () {
+		return machine.session();
 	}
 
 	// What a game implements
@@ -130,7 +133,7 @@ public abstract class ArcadeScreen extends Screen {
 
 	/** Leaves the game over page. Asks for new coins if they are needed. */
 	protected final void returnToMenu () {
-		waitingForCoins = coinsRequired;
+		waitingForCoins = machine.coinsRequired();
 		coinsRejected = false;
 		showMainMenu();
 		updateButton();
@@ -161,7 +164,7 @@ public abstract class ArcadeScreen extends Screen {
 
 	private void send (MachineActionPayload.Action action, int tickets) {
 		// The connection is already gone when the screen closes because the player disconnected.
-		if (minecraft.getConnection() != null) Platform.INSTANCE.sendToServer(new MachineActionPayload(action, tickets));
+		if (minecraft.getConnection() != null) Platform.INSTANCE.sendToServer(new MachineActionPayload(machine.session(), action, tickets));
 	}
 
 	/** Converts a mouse position to the coordinates of the machine. */
@@ -229,8 +232,9 @@ public abstract class ArcadeScreen extends Screen {
 		int x = centerX + insertCoinOffset();
 		drawCenteredText(graphics, Component.translatable("button.arcademod.insert").append("..."), x, centerY, WHITE);
 		if (coinsRejected) {
-			String key = game.cost() == 1 ? "text.arcademod.needed" : "text.arcademod.needed_plural";
-			drawCenteredText(graphics, Component.literal(game.cost() + " ").append(Component.translatable(key)), x, centerY + 10, RED);
+			int cost = machine.game().cost();
+			String key = cost == 1 ? "text.arcademod.needed" : "text.arcademod.needed_plural";
+			drawCenteredText(graphics, Component.literal(cost + " ").append(Component.translatable(key)), x, centerY + 10, RED);
 		}
 	}
 
