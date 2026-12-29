@@ -1,5 +1,8 @@
 {
-  "homepage": "https://minecraft.curseforge.com/projects/arcade-mod",
+  "homepage": "https://github.com/LoganHCDE/ArcadeMod/releases",
+  "1.21.4": {
+    "3.0.0": "Updated to Minecraft 1.21.4 for Fabric, Forge, NeoForge and Quilt"
+  },
   "1.12.2": {
     "2.0.0": "Updated to 1.12.2",
     "2.0.1": "- Made Pac-Man give you 1 ticket per 200 points\n- Fixed Pac-Man not eating bonus\n- Fixed next level not starting when everything is eaten",
@@ -57,6 +60,8 @@
     "2.1.1": "Fixed UpdateAnnouncer running on server, causing it to crash"
   },
   "promos": {
+    "1.21.4-latest": "3.0.0",
+    "1.21.4-recommended": "3.0.0",
     "1.12.2-latest": "2.1.5",
     "1.12.2-recommended": "2.1.5",
     "1.11.2-latest": "2.1.1",
