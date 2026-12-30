@@ -1,5 +1,6 @@
 package superhb.arcademod.client;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.net.URI;
@@ -46,26 +47,30 @@ final class UpdateChecker {
 	@Nullable
 	static String findLatest (JsonObject updates, String minecraftVersion) {
 		String key = minecraftVersion + "-latest";
-		JsonObject versions = updates.getAsJsonObject("promos");
-		return versions != null && versions.has(key) ? versions.get(key).getAsString() : null;
+		JsonElement versions = updates.get("promos");
+		if (versions == null || !versions.isJsonObject()) return null;
+		JsonElement version = versions.getAsJsonObject().get(key);
+		return version != null && version.isJsonPrimitive() && version.getAsJsonPrimitive().isString() ? version.getAsString() : null;
 	}
 
 	/** Compares versions such as 3.0.1 number by number. Anything after a dash or plus is ignored. */
 	static boolean isNewer (String candidate, String current) {
 		int[] a = parse(candidate);
 		int[] b = parse(current);
+		if (a == null || b == null) return false;
 		for (int i = 0; i < a.length; i++) {
 			if (a[i] != b[i]) return a[i] > b[i];
 		}
 		return false;
 	}
 
+	@Nullable
 	private static int[] parse (String version) {
+		// The full version appears in chat, including the suffix.
+		if (version.length() > SharedConstants.MAX_CHAT_LENGTH || !version.matches("\\d{1,9}(?:\\.\\d{1,9}){0,2}(?:[-+][a-zA-Z0-9.+-]+)?")) return null;
 		int[] numbers = new int[3];
 		String[] parts = version.split("[-+]", 2)[0].split("\\.");
-		for (int i = 0; i < Math.min(numbers.length, parts.length); i++) {
-			if (parts[i].matches("\\d{1,9}")) numbers[i] = Integer.parseInt(parts[i]);
-		}
+		for (int i = 0; i < parts.length; i++) numbers[i] = Integer.parseInt(parts[i]);
 		return numbers;
 	}
 
