@@ -148,6 +148,8 @@ clear_old_files () {
 
 # Runs at every exit, also after an error or Ctrl+C.
 clean_up () {
+	# A second Ctrl+C would leave the old files in the staging folder.
+	trap '' HUP INT TERM
 	[ -n "$staging" ] || return 0
 	if [ "$finished" = false ] && ! restore_files; then
 		echo "Your old files are in $staging/old. Move them back to $mods." >&2
@@ -247,6 +249,8 @@ if [ "$needs_fabric_api" = true ]; then
 	download "$fabric_api_url" "$fabric_api_hash" "$fabric_api_file"
 fi
 download "$source_url/$file" "$hash" "$file"
+# Replacing the files takes only a moment. Ctrl+C in the middle would leave the folder half done.
+trap '' HUP INT TERM
 install_files || fail 'Could not replace the old files.'
 clear_old_files
 finished=true
