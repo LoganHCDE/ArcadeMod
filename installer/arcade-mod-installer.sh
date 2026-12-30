@@ -67,6 +67,7 @@ sha256 () {
 
 # Downloads a file into the staging folder unless the mods folder already has the right one.
 download () {
+	[ ! -d "$mods/$3" ] || fail "A folder already exists at $mods/$3."
 	if [ -f "$mods/$3" ] && [ "$(sha256 "$mods/$3")" = "$2" ]; then return; fi
 	echo "Downloading $3"
 	if command -v curl >/dev/null 2>&1; then curl -fsSL "$1" >"$staging/new/$3" || fail "Could not download $1"
@@ -86,6 +87,7 @@ fabric_api_version () {
 has_newer_fabric_api () {
 	needed=$(fabric_api_version "$fabric_api_file")
 	for found in "$mods"/fabric-api-*.jar; do
+		[ -f "$found" ] || continue
 		found_version=$(fabric_api_version "$found") || continue
 		printf '%s.%s\n' "$found_version" "$needed" | awk -F . '{ exit !($1 != $4 ? $1 > $4 : $2 != $5 ? $2 > $5 : $3 > $6) }' && return 0
 	done
@@ -102,6 +104,7 @@ install_files () {
 	done
 	if [ "$needs_fabric_api" = true ]; then
 		for old in "$mods"/fabric-api-*.jar; do
+			[ -f "$old" ] || continue
 			fabric_api_version "$old" >/dev/null || continue
 			if [ "$old" != "$mods/$fabric_api_file" ] || [ -f "$staging/new/$fabric_api_file" ]; then
 				mv "$old" "$staging/old/" || return 1
