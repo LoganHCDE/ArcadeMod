@@ -4,6 +4,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.SharedConstants;
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
@@ -75,7 +77,8 @@ public final class ArcadeServer {
 		MachineSession session = SESSIONS.get(player.getUUID());
 		// The packet can be late and belong to a machine that the player used before.
 		if (session == null || session.id() != payload.session()) return;
-		long time = player.serverLevel().getGameTime();
+		// Not the game time, because the client keeps playing at full speed while the server lags or is frozen.
+		long time = Util.getMillis() / SharedConstants.MILLIS_PER_TICK;
 
 		switch (payload.action()) {
 			case INSERT_COINS -> {

@@ -15,21 +15,21 @@ final class TicketAllowance {
 	private long updatedAt;
 
 	/** Only time spent playing can raise the allowance above its starting value. */
-	void startGame (long gameTime, int ticketsPerMinute) {
-		update(gameTime, ticketsPerMinute);
+	void startGame (long time, int ticketsPerMinute) {
+		update(time, ticketsPerMinute);
 		available = Math.min(available, STARTING_TICKETS * TICKS_PER_MINUTE);
 	}
 
 	/** Uses up the allowance. Returns how many of the claimed tickets to pay out. */
-	int claim (int tickets, long gameTime, int ticketsPerMinute) {
-		update(gameTime, ticketsPerMinute);
+	int claim (int tickets, long time, int ticketsPerMinute) {
+		update(time, ticketsPerMinute);
 		int granted = (int)Math.clamp(tickets, 0L, available / TICKS_PER_MINUTE);
 		available -= (long)granted * TICKS_PER_MINUTE;
 		return granted;
 	}
 
-	private void update (long gameTime, int ticketsPerMinute) {
-		available += Math.max(0, gameTime - updatedAt) * ticketsPerMinute;
-		updatedAt = gameTime;
+	private void update (long time, int ticketsPerMinute) {
+		available += Math.max(0, time - updatedAt) * ticketsPerMinute;
+		updatedAt = time;
 	}
 }
