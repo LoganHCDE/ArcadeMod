@@ -165,6 +165,7 @@ try {
 	if (Test-Path -LiteralPath (Join-Path $Directory 'instance.cfg')) {
 		$game = 'minecraft', '.minecraft' | ForEach-Object { Join-Path $Directory $_ } | Where-Object { Test-Path -LiteralPath $_ -PathType Container } | Select-Object -First 1
 		if ($game) { $Directory = $game }
+		else { throw "The instance $Directory has no game folder yet. Start it once, or pick another folder." }
 	}
 	if (-not $Loader) { $Loader = Read-Loader }
 

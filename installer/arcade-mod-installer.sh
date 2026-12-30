@@ -226,6 +226,7 @@ fi
 if [ -f "$directory/instance.cfg" ]; then
 	if [ -d "$directory/minecraft" ]; then directory="$directory/minecraft"
 	elif [ -d "$directory/.minecraft" ]; then directory="$directory/.minecraft"
+	else fail "The instance $directory has no game folder yet. Start it once, or pick another folder."
 	fi
 fi
 [ -n "$loader" ] || ask_loader
