@@ -21,6 +21,7 @@ import superhb.arcademod.network.BuyPrizePayload;
 import superhb.arcademod.network.CloseMachinePayload;
 import superhb.arcademod.network.CoinResultPayload;
 import superhb.arcademod.network.MachineActionPayload;
+import superhb.arcademod.network.MachineInputPayload;
 import superhb.arcademod.network.OpenMachinePayload;
 import superhb.arcademod.network.OpenPrizeCounterPayload;
 import superhb.arcademod.network.PurchaseResultPayload;
@@ -83,16 +84,29 @@ public final class ArcadeServer {
 		switch (payload.action()) {
 			case INSERT_COINS -> {
 				if (!session.acceptsCoins() || !checkMachine(player, session)) return;
-				boolean accepted = Inventories.take(player, ArcadeItems.COIN, session.game().cost());
-				if (accepted) session.pay();
+				boolean accepted = insertCoins(player, session);
 				Platform.INSTANCE.sendToPlayer(player, new CoinResultPayload(accepted));
 			}
 			case START -> {
-				if (checkMachine(player, session)) session.start(time);
+				if (checkMachine(player, session) && session.start(time)) player.resetLastActionTime();
 			}
 			case FINISH -> giveTickets(player, session.finish(payload.tickets(), time));
 			case CLOSE -> closeMachine(player);
 		}
+	}
+
+	static boolean insertCoins (ServerPlayer player, MachineSession session) {
+		if (!Inventories.take(player, ArcadeItems.COIN, session.game().cost())) return false;
+		session.pay();
+		player.resetLastActionTime();
+		return true;
+	}
+
+	/** Games run locally. Only input at the current machine counts towards the server's idle timeout. */
+	public static void handleMachineInput (MachineInputPayload input, ServerPlayer player) {
+		MachineSession session = SESSIONS.get(player.getUUID());
+		if (session == null || session.id() != input.session() || !session.isPlaying()) return;
+		if (input.appliesTo(session.game()) && isAtMachine(player, session)) player.resetLastActionTime();
 	}
 
 	/** Sends the player away if the machine can't be used anymore. A game that already runs may be finished. */
@@ -134,11 +148,16 @@ public final class ArcadeServer {
 		if (payload.index() < 0 || payload.index() >= prizes.size()) return;
 		if (payload.amount() < 1 || payload.amount() > MAX_PRIZE_AMOUNT) return;
 
-		Prize prize = prizes.get(payload.index());
-		long cost = (long)prize.cost() * payload.amount();
-		boolean bought = cost <= Integer.MAX_VALUE && Inventories.take(player, ArcadeItems.TICKET, (int)cost);
-		if (bought) Inventories.give(player, prize.stack(), payload.amount());
+		boolean bought = buyPrize(player, prizes.get(payload.index()), payload.amount());
 		Platform.INSTANCE.sendToPlayer(player, new PurchaseResultPayload(bought));
+	}
+
+	static boolean buyPrize (ServerPlayer player, Prize prize, int amount) {
+		long cost = (long)prize.cost() * amount;
+		if (cost > Integer.MAX_VALUE || !Inventories.take(player, ArcadeItems.TICKET, (int)cost)) return false;
+		Inventories.give(player, prize.stack(), amount);
+		player.resetLastActionTime();
+		return true;
 	}
 
 	private static boolean isAtPrizeCounter (ServerPlayer player) {

@@ -11,12 +11,20 @@ import net.minecraftforge.network.ChannelBuilder;
 import net.minecraftforge.network.payload.PayloadFlow;
 import superhb.arcademod.ArcadeMod;
 import superhb.arcademod.network.ArcadeNetwork;
+import superhb.arcademod.network.MachineInputPayload;
+import superhb.arcademod.server.ArcadeServer;
 
 /** Sends and receives the packets of the mod through a Forge channel. */
 final class ForgeNetwork {
 	private static final int NETWORK_VERSION = 1;
 
 	static final Channel<CustomPacketPayload> CHANNEL = createChannel();
+	// Keep the required 3.0.0 channel unchanged when either peer lacks input reporting.
+	static final Channel<CustomPacketPayload> INPUT = ChannelBuilder.named(ArcadeMod.id("input"))
+			.networkProtocolVersion(NETWORK_VERSION).optional().payloadChannel().play().serverbound()
+			.addMain(MachineInputPayload.TYPE, MachineInputPayload.CODEC,
+					(payload, context) -> ArcadeServer.handleMachineInput(payload, context.getSender()))
+			.build();
 
 	private ForgeNetwork () {}
 

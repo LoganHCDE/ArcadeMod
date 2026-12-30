@@ -130,7 +130,10 @@ public class PongScreen extends ArcadeScreen {
 
 	@Override
 	public void mouseMoved (double mouseX, double mouseY) {
-		if (page == Page.GAME) movePaddle(mouseY);
+		if (page != Page.GAME) return;
+		int previous = pong.playerY();
+		movePaddle(mouseY);
+		if (pong.playerY() != previous) reportInput("paddle");
 	}
 
 	/** Moves the top of the player's paddle to a height on the screen. */

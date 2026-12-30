@@ -19,6 +19,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.neoforged.neoforge.registries.RegisterEvent;
 import superhb.arcademod.ArcadeMod;
 import superhb.arcademod.network.ArcadeNetwork;
+import superhb.arcademod.network.MachineInputPayload;
 import superhb.arcademod.registry.ArcadeBlocks;
 import superhb.arcademod.registry.ArcadeItems;
 import superhb.arcademod.registry.ArcadeSounds;
@@ -50,6 +51,8 @@ public final class ArcadeModNeoForge {
 
 	private static void registerPayloads (RegisterPayloadHandlersEvent event) {
 		PayloadRegistrar registrar = event.registrar(NETWORK_VERSION);
+		registrar.optional().playToServer(MachineInputPayload.TYPE, MachineInputPayload.CODEC,
+				(payload, context) -> ArcadeServer.handleMachineInput(payload, (ServerPlayer)context.player()));
 		ArcadeNetwork.registerServerbound(new ArcadeNetwork.Serverbound() {
 			@Override
 			public <T extends CustomPacketPayload> void register (CustomPacketPayload.Type<T> type, StreamCodec<RegistryFriendlyByteBuf, T> codec, BiConsumer<T, ServerPlayer> handler) {

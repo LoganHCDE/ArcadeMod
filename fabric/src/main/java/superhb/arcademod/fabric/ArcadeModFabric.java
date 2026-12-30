@@ -16,6 +16,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import superhb.arcademod.ArcadeMod;
 import superhb.arcademod.network.ArcadeNetwork;
+import superhb.arcademod.network.MachineInputPayload;
 import superhb.arcademod.registry.ArcadeBlocks;
 import superhb.arcademod.registry.ArcadeItems;
 import superhb.arcademod.registry.ArcadeSounds;
@@ -34,6 +35,7 @@ public final class ArcadeModFabric implements ModInitializer {
 		ArcadeItems.registerTab(FabricItemGroup.builder(), to(BuiltInRegistries.CREATIVE_MODE_TAB));
 
 		ArcadeNetwork.registerServerbound(ArcadeModFabric::registerServerbound);
+		registerServerbound(MachineInputPayload.TYPE, MachineInputPayload.CODEC, ArcadeServer::handleMachineInput);
 		ArcadeNetwork.registerClientbound(ArcadeModFabric::registerClientbound);
 
 		ServerLifecycleEvents.SERVER_STARTED.register(ArcadeServer::onServerStarted);
