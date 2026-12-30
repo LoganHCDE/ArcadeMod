@@ -59,9 +59,10 @@ prompt () {
 	IFS= read -r answer </dev/tty || answer=''
 }
 
+# Reads from standard input, because the tools change their output for file names with a backslash or a line break.
 sha256 () {
-	if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d ' ' -f 1
-	else shasum -a 256 "$1" | cut -d ' ' -f 1
+	if command -v sha256sum >/dev/null 2>&1; then sha256sum <"$1" | cut -d ' ' -f 1
+	else shasum -a 256 <"$1" | cut -d ' ' -f 1
 	fi
 }
 
