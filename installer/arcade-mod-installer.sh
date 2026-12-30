@@ -222,6 +222,12 @@ if [ -z "$directory" ]; then
 	fi
 fi
 [ -d "$directory" ] || fail "The folder $directory does not exist. Start Minecraft once, or pick another folder."
+# An instance folder of Prism Launcher or MultiMC is not the game folder, which is inside it.
+if [ -f "$directory/instance.cfg" ]; then
+	if [ -d "$directory/minecraft" ]; then directory="$directory/minecraft"
+	elif [ -d "$directory/.minecraft" ]; then directory="$directory/.minecraft"
+	fi
+fi
 [ -n "$loader" ] || ask_loader
 describe_loader "$loader"
 

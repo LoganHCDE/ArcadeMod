@@ -161,6 +161,11 @@ try {
 	}
 	if (-not (Test-Path -LiteralPath $Directory -PathType Container)) { throw "The folder $Directory does not exist. Start Minecraft once, or pick another folder." }
 	$Directory = (Resolve-Path -LiteralPath $Directory).ProviderPath
+	# An instance folder of Prism Launcher or MultiMC is not the game folder, which is inside it.
+	if (Test-Path -LiteralPath (Join-Path $Directory 'instance.cfg')) {
+		$game = 'minecraft', '.minecraft' | ForEach-Object { Join-Path $Directory $_ } | Where-Object { Test-Path -LiteralPath $_ -PathType Container } | Select-Object -First 1
+		if ($game) { $Directory = $game }
+	}
 	if (-not $Loader) { $Loader = Read-Loader }
 
 	$mods = Join-Path $Directory 'mods'
