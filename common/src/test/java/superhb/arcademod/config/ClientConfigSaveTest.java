@@ -1,6 +1,7 @@
 package superhb.arcademod.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -32,6 +33,18 @@ class ClientConfigSaveTest {
 		Files.writeString(path, broken);
 		ClientConfig.save(path, 50, false);
 		assertEquals(broken, Files.readString(path));
+	}
+
+	@Test
+	void savesVolumeEvenIfTheOldNumberRoundsToItAsADouble () throws IOException {
+		Path path = directory.resolve("client.json");
+		Files.writeString(path, "{\"volume\":69.999999999999999,\"disableUpdateNotification\":true}");
+		assertEquals(60, JsonFiles.getInt(JsonFiles.read(path), "volume", 0, 100, 100) / 10 * 10);
+
+		ClientConfig.save(path, 70, false);
+		JsonObject saved = JsonFiles.read(path);
+		assertEquals(70, JsonFiles.getInt(saved, "volume", 0, 100, 100));
+		assertTrue(saved.get("disableUpdateNotification").getAsBoolean());
 	}
 
 	@Test

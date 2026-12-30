@@ -38,7 +38,9 @@ public final class ClientConfig {
 				ArcadeMod.LOGGER.warn("Leaving {} unchanged. Volume changed only in memory. {}", path, e.getMessage());
 				return;
 			}
-			if (new JsonPrimitive(volume).equals(json.get("volume"))) return;
+			// Gson can round a fractional value to the requested volume when comparing numbers.
+			if (json.get("volume") instanceof JsonPrimitive saved && saved.isNumber()
+					&& saved.getAsString().equals(Integer.toString(volume))) return;
 		}
 		json.addProperty("volume", volume);
 		JsonFiles.write(path, json);
