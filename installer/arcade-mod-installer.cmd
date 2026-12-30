@@ -2,11 +2,26 @@
 @echo off
 rem Installs Arcade Mod for Minecraft @MINECRAFT_VERSION@. Double-click it, or see "arcade-mod-installer.cmd -Help".
 setlocal
-set "ARCADE_MOD_SCRIPT=%TEMP%\arcade-mod-installer-%RANDOM%.ps1"
-copy /y "%~f0" "%ARCADE_MOD_SCRIPT%" >nul || exit /b 1
+rem PowerShell 7 hands its module folders on, and Windows PowerShell can't load those modules.
+set "PSModulePath="
+rem Two copies started together can get the same random number. Reserve a folder before copying.
+set "ARCADE_MOD_TRIES=0"
+:reserve
+set "ARCADE_MOD_DIR=%TEMP%\arcade-mod-installer-%RANDOM%-%ARCADE_MOD_TRIES%"
+mkdir "%ARCADE_MOD_DIR%" 2>nul && goto copy_script
+set /a ARCADE_MOD_TRIES+=1 >nul
+if %ARCADE_MOD_TRIES% LSS 10 goto reserve
+echo Could not create a temporary folder.
+exit /b 1
+:copy_script
+set "ARCADE_MOD_SCRIPT=%ARCADE_MOD_DIR%\installer.ps1"
+set "ARCADE_MOD_RESULT=1"
+copy /y "%~f0" "%ARCADE_MOD_SCRIPT%" >nul || goto cleanup
 powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%ARCADE_MOD_SCRIPT%" %*
 set "ARCADE_MOD_RESULT=%ERRORLEVEL%"
+:cleanup
 del "%ARCADE_MOD_SCRIPT%" >nul 2>&1
+rmdir "%ARCADE_MOD_DIR%" 2>nul
 rem Keep the window open after a double-click.
 if "%~1"=="" pause
 exit /b %ARCADE_MOD_RESULT%
@@ -161,6 +176,12 @@ try {
 	}
 	if (-not (Test-Path -LiteralPath $Directory -PathType Container)) { throw "The folder $Directory does not exist. Start Minecraft once, or pick another folder." }
 	$Directory = (Resolve-Path -LiteralPath $Directory).ProviderPath
+	# An instance folder of Prism Launcher or MultiMC is not the game folder, which is inside it.
+	if (Test-Path -LiteralPath (Join-Path $Directory 'instance.cfg')) {
+		$game = 'minecraft', '.minecraft' | ForEach-Object { Join-Path $Directory $_ } | Where-Object { Test-Path -LiteralPath $_ -PathType Container } | Select-Object -First 1
+		if ($game) { $Directory = $game }
+		else { throw "The instance $Directory has no game folder yet. Start it once, or pick another folder." }
+	}
 	if (-not $Loader) { $Loader = Read-Loader }
 
 	$mods = Join-Path $Directory 'mods'

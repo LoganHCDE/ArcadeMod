@@ -30,6 +30,21 @@ class PrizeListTest {
 	}
 
 	@Test
+	void rejectsCostsThatWouldRoundOrWrap () {
+		List<Prize> prizes = parse("""
+				[
+					{"item": "minecraft:diamond", "cost": 1.9},
+					{"item": "minecraft:diamond", "cost": 4294967297},
+					{"item": "minecraft:diamond", "cost": -4294967295},
+					{"item": "minecraft:diamond", "cost": 1e10000},
+					{"item": "minecraft:diamond", "cost": 1e9999999999},
+					{"item": "minecraft:iron_ingot", "cost": 1},
+					{"item": "minecraft:iron_ingot", "cost": 2147483647}
+				]""");
+		assertEquals(List.of(1, Integer.MAX_VALUE), prizes.stream().map(Prize::cost).toList());
+	}
+
+	@Test
 	void readsItemsWithComponents () {
 		List<Prize> prizes = parse("""
 				[
@@ -57,5 +72,16 @@ class PrizeListTest {
 				]""");
 		assertEquals(1, prizes.size());
 		assertTrue(prizes.getFirst().stack().is(Items.ENDER_PEARL));
+	}
+
+	@Test
+	void skipsAnEntryWithAWrongComponent () {
+		List<Prize> prizes = parse("""
+				[
+					{"item": "minecraft:diamond_sword", "components": {"minecraft:damage": -1, "minecraft:rarity": "epic"}, "cost": 500},
+					{"item": "minecraft:diamond_sword", "components": {"minecraft:enchantments": {"levels": {"minecraft:sharpnes": 5}}}, "cost": 500},
+					{"item": "minecraft:diamond_sword", "components": {"minecraft:enchantment": {"levels": {"minecraft:sharpness": 5}}}, "cost": 500}
+				]""");
+		assertEquals(List.of(), prizes);
 	}
 }

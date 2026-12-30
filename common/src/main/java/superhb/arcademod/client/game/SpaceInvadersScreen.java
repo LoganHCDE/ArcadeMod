@@ -74,8 +74,6 @@ public class SpaceInvadersScreen extends ArcadeScreen {
 	private Page page = Page.MAIN;
 	private Option option = Option.START;
 	private SpaceInvadersGame game;
-	/** The arrow key that was pressed last. It wins while both are held down. */
-	private ArcadeKey lastArrow = ArcadeKey.LEFT;
 	private int gameOverTicks;
 
 	public SpaceInvadersScreen (OpenMachinePayload machine) {
@@ -109,11 +107,9 @@ public class SpaceInvadersScreen extends ArcadeScreen {
 	}
 
 	private Steering steering () {
-		boolean left = isHeld(ArcadeKey.LEFT);
-		boolean right = isHeld(ArcadeKey.RIGHT);
-		if (left && right) return lastArrow == ArcadeKey.LEFT ? Steering.LEFT : Steering.RIGHT;
-		if (left) return Steering.LEFT;
-		return right ? Steering.RIGHT : Steering.NONE;
+		ArcadeKey direction = horizontalKey();
+		if (direction == ArcadeKey.LEFT) return Steering.LEFT;
+		return direction == ArcadeKey.RIGHT ? Steering.RIGHT : Steering.NONE;
 	}
 
 	private void onEvent (Event event) {
@@ -140,7 +136,6 @@ public class SpaceInvadersScreen extends ArcadeScreen {
 			}
 			case GAME -> {
 				if (key == ArcadeKey.UP) game.fire();
-				if (key == ArcadeKey.LEFT || key == ArcadeKey.RIGHT) lastArrow = key;
 			}
 			case GAME_OVER -> {}
 		}
@@ -174,9 +169,10 @@ public class SpaceInvadersScreen extends ArcadeScreen {
 			}
 			case CONTROLS -> {
 				drawTitle(graphics, Option.CONTROLS.label);
-				drawText(graphics, keyHint(ArcadeKey.UP, "control.arcademod.up.spaceinvaders"), x - 30, y - 20, WHITE);
-				drawText(graphics, keyHint(ArcadeKey.LEFT, "control.arcademod.left"), x - 30, y, WHITE);
-				drawText(graphics, keyHint(ArcadeKey.RIGHT, "control.arcademod.right"), x - 30, y + LINE, WHITE);
+				int hintWidth = left + BOARD_X + BOARD_WIDTH - x + 30;
+				drawFittingText(graphics, keyHint(ArcadeKey.UP, "control.arcademod.up.spaceinvaders"), x - 30, y - 20, hintWidth, WHITE);
+				drawFittingText(graphics, keyHint(ArcadeKey.LEFT, "control.arcademod.left"), x - 30, y, hintWidth, WHITE);
+				drawFittingText(graphics, keyHint(ArcadeKey.RIGHT, "control.arcademod.right"), x - 30, y + LINE, hintWidth, WHITE);
 				drawFooter(graphics, keyHint(ArcadeKey.LEFT, "option.arcademod.back"), 0);
 			}
 			case SETTINGS -> {
@@ -200,7 +196,7 @@ public class SpaceInvadersScreen extends ArcadeScreen {
 
 	/** Draws a line at the bottom of a page, counted from below. */
 	private void drawFooter (GuiGraphics graphics, Component text, int line) {
-		drawText(graphics, text, left + BOARD_X + 2, top + GUI_HEIGHT - 16 - line * LINE, WHITE);
+		drawFittingText(graphics, text, left + BOARD_X + 2, top + GUI_HEIGHT - 16 - line * LINE, BOARD_WIDTH - 2, WHITE);
 	}
 
 	private void renderGame (GuiGraphics graphics) {

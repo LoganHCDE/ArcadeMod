@@ -42,6 +42,10 @@ final class MachineSession {
 		return coinsRequired;
 	}
 
+	boolean isPlaying () {
+		return playing;
+	}
+
 	/** Whether the machine takes coins right now. False while a game runs or when it was already paid for. */
 	boolean acceptsCoins () {
 		return coinsRequired && !paid && !playing;
@@ -52,19 +56,19 @@ final class MachineSession {
 	}
 
 	/** Uses up the inserted coins and starts a game. Returns false if the player still has to pay. */
-	boolean start (long gameTime) {
+	boolean start (long time) {
 		if (playing || (coinsRequired && !paid)) return false;
 		paid = false;
 		playing = true;
-		allowance.startGame(gameTime, game.ticketsPerMinute());
+		allowance.startGame(time, game.ticketsPerMinute());
 		return true;
 	}
 
 	/** Ends the running game. Returns how many of the claimed tickets to pay out. */
-	int finish (int claimedTickets, long gameTime) {
+	int finish (int claimedTickets, long time) {
 		if (!playing) return 0;
 		playing = false;
-		return allowance.claim(claimedTickets, gameTime, game.ticketsPerMinute());
+		return allowance.claim(claimedTickets, time, game.ticketsPerMinute());
 	}
 
 	/** Leaves the machine. Returns the number of coins to give back, which is zero once a game was started. */

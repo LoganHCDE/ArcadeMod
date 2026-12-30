@@ -59,14 +59,16 @@ prompt () {
 	IFS= read -r answer </dev/tty || answer=''
 }
 
+# Reads from standard input, because the tools change their output for file names with a backslash or a line break.
 sha256 () {
-	if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d ' ' -f 1
-	else shasum -a 256 "$1" | cut -d ' ' -f 1
+	if command -v sha256sum >/dev/null 2>&1; then sha256sum <"$1" | cut -d ' ' -f 1
+	else shasum -a 256 <"$1" | cut -d ' ' -f 1
 	fi
 }
 
 # Downloads a file into the staging folder unless the mods folder already has the right one.
 download () {
+	[ ! -d "$mods/$3" ] || fail "A folder already exists at $mods/$3."
 	if [ -f "$mods/$3" ] && [ "$(sha256 "$mods/$3")" = "$2" ]; then return; fi
 	echo "Downloading $3"
 	if command -v curl >/dev/null 2>&1; then curl -fsSL "$1" >"$staging/new/$3" || fail "Could not download $1"
@@ -79,13 +81,18 @@ download () {
 
 # Prints the version of a Fabric API jar for this Minecraft version. Fails for other files, such as single modules of it.
 fabric_api_version () {
-	expr "${1##*/}" : 'fabric-api-\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)+'"$minecraft"'\.jar$'
+	# A dot in a regular expression could match a line break and split the rollback list.
+	api_name=${1##*/}
+	api_base=${api_name%+"$minecraft".jar}
+	[ "$api_base" != "$api_name" ] || return 1
+	expr "$api_base" : 'fabric-api-\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$'
 }
 
 # Whether the mods folder has a newer Fabric API than the one that this installer would download.
 has_newer_fabric_api () {
 	needed=$(fabric_api_version "$fabric_api_file")
 	for found in "$mods"/fabric-api-*.jar; do
+		[ -f "$found" ] || continue
 		found_version=$(fabric_api_version "$found") || continue
 		printf '%s.%s\n' "$found_version" "$needed" | awk -F . '{ exit !($1 != $4 ? $1 > $4 : $2 != $5 ? $2 > $5 : $3 > $6) }' && return 0
 	done
@@ -102,6 +109,7 @@ install_files () {
 	done
 	if [ "$needs_fabric_api" = true ]; then
 		for old in "$mods"/fabric-api-*.jar; do
+			[ -f "$old" ] || continue
 			fabric_api_version "$old" >/dev/null || continue
 			if [ "$old" != "$mods/$fabric_api_file" ] || [ -f "$staging/new/$fabric_api_file" ]; then
 				mv "$old" "$staging/old/" || return 1
@@ -115,20 +123,29 @@ install_files () {
 	done
 }
 
-# Undoes install_files.
+# Undoes install_files and clear_old_files.
 restore_files () {
+	if [ -f "$staging/disabled" ]; then
+		while IFS= read -r disabled; do
+			old_name=${disabled%.disabled*}
+			# A file that is still in the staging folder was not renamed. The loop below puts it back.
+			[ -e "$staging/old/$old_name" ] || [ -L "$staging/old/$old_name" ] || mv "$mods/$disabled" "$mods/$old_name" ||
+				echo "$old_name is still turned off, rename $mods/$disabled back to it." >&2
+		done <"$staging/disabled"
+	fi
 	if [ -f "$staging/installed" ]; then
 		while IFS= read -r new; do rm -f "$mods/$new"; done <"$staging/installed"
 	fi
 	for old in "$staging/old"/*.jar; do
-		[ ! -f "$old" ] || mv "$old" "$mods/" || return 1
+		{ [ ! -e "$old" ] && [ ! -L "$old" ]; } || mv "$old" "$mods/" || return 1
 	done
 }
 
 # Keeps an old Fabric API under another name, because the player may have added it. Old versions of this mod go away.
 clear_old_files () {
 	for old in "$staging/old"/*.jar; do
-		[ -f "$old" ] || continue
+		# A relative link does not lead to its file from here.
+		[ -e "$old" ] || [ -L "$old" ] || continue
 		old_name=${old##*/}
 		if [ "$old_name" = "$file" ] || [ "$old_name" = "$fabric_api_file" ]; then continue; fi
 		if ! fabric_api_version "$old" >/dev/null; then
@@ -137,17 +154,20 @@ clear_old_files () {
 		fi
 		disabled="$old_name.disabled"
 		number=2
-		while [ -e "$mods/$disabled" ]; do
+		while [ -e "$mods/$disabled" ] || [ -L "$mods/$disabled" ]; do
 			disabled="$old_name.disabled$number"
 			number=$((number + 1))
 		done
-		mv "$old" "$mods/$disabled"
+		printf '%s\n' "$disabled" >>"$staging/disabled"
+		mv "$old" "$mods/$disabled" || fail 'Could not replace the old files.'
 		echo "Turned off $old_name, it is now called $disabled"
 	done
 }
 
 # Runs at every exit, also after an error or Ctrl+C.
 clean_up () {
+	# A second Ctrl+C would leave the old files in the staging folder.
+	trap '' HUP INT TERM
 	[ -n "$staging" ] || return 0
 	if [ "$finished" = false ] && ! restore_files; then
 		echo "Your old files are in $staging/old. Move them back to $mods." >&2
@@ -222,6 +242,13 @@ if [ -z "$directory" ]; then
 	fi
 fi
 [ -d "$directory" ] || fail "The folder $directory does not exist. Start Minecraft once, or pick another folder."
+# An instance folder of Prism Launcher or MultiMC is not the game folder, which is inside it.
+if [ -f "$directory/instance.cfg" ]; then
+	if [ -d "$directory/minecraft" ]; then directory="$directory/minecraft"
+	elif [ -d "$directory/.minecraft" ]; then directory="$directory/.minecraft"
+	else fail "The instance $directory has no game folder yet. Start it once, or pick another folder."
+	fi
+fi
 [ -n "$loader" ] || ask_loader
 describe_loader "$loader"
 
@@ -240,6 +267,8 @@ if [ "$needs_fabric_api" = true ]; then
 	download "$fabric_api_url" "$fabric_api_hash" "$fabric_api_file"
 fi
 download "$source_url/$file" "$hash" "$file"
+# Replacing the files takes only a moment. Ctrl+C in the middle would leave the folder half done.
+trap '' HUP INT TERM
 install_files || fail 'Could not replace the old files.'
 clear_old_files
 finished=true

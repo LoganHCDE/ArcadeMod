@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.model.loading.v1.UnbakedModelDeserializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -24,6 +25,8 @@ public final class ArcadeModFabricClient implements ClientModInitializer {
 	public void onInitializeClient () {
 		ArcadeClient.init();
 		ArcadeKey.register(KeyBindingHelper::registerKeyBinding);
+		// New mappings take their keys right away, and the first start has no options file that would set them again.
+		KeyMapping.resetMapping();
 		ArcadeNetwork.registerClientbound(ArcadeModFabricClient::registerHandler);
 		UnbakedModelDeserializer.register(ArcadeMod.id(Mesh.TYPE), MeshModel::read);
 		BlockRenderLayerMap.INSTANCE.putBlock(ArcadeBlocks.PRIZE_COUNTER, RenderType.translucent());

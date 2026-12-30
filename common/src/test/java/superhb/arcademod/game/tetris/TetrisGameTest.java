@@ -38,6 +38,24 @@ class TetrisGameTest {
 	}
 
 	@Test
+	void asymmetricPiecesTurnClockwise () {
+		for (Tetromino shape : List.of(Tetromino.J, Tetromino.L, Tetromino.T)) {
+			TetrisGame game = game(shape);
+			game.tick(0, true); // Leave room to turn around the center of the 3 by 3 square.
+			for (int i = 0; i < Tetromino.ROTATIONS; i++) {
+				Piece before = game.piece();
+				game.rotate();
+				for (Cell cell : before.cells()) {
+					int x = cell.x() - before.x();
+					int y = cell.y() - before.y();
+					Cell expected = new Cell(before.x() + 2 - y, before.y() + x);
+					assertTrue(game.piece().cells().contains(expected), shape + " should include " + expected);
+				}
+			}
+		}
+	}
+
+	@Test
 	void rotatingAtTheFloorIsRefusedInsteadOfCrashing () {
 		TetrisGame game = game(Tetromino.I);
 		for (int i = 0; i < 17; i++) game.tick(0, true);

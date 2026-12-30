@@ -107,8 +107,7 @@ public class PongScreen extends ArcadeScreen {
 		switch (option) {
 			case START -> {
 				pong = new PongGame(createRandom());
-				// The paddle starts at the mouse, which may not move for a while.
-				movePaddle(minecraft.mouseHandler.ypos() * height / minecraft.getWindow().getScreenHeight());
+				syncPaddle();
 				page = Page.GAME;
 				setCursorVisible(false);
 				startGame();
@@ -119,8 +118,22 @@ public class PongScreen extends ArcadeScreen {
 	}
 
 	@Override
+	protected void init () {
+		super.init();
+		// Resizing the field does not send a mouse movement.
+		if (page == Page.GAME) syncPaddle();
+	}
+
+	private void syncPaddle () {
+		movePaddle(minecraft.mouseHandler.ypos() * height / minecraft.getWindow().getScreenHeight());
+	}
+
+	@Override
 	public void mouseMoved (double mouseX, double mouseY) {
-		if (page == Page.GAME) movePaddle(mouseY);
+		if (page != Page.GAME) return;
+		int previous = pong.playerY();
+		movePaddle(mouseY);
+		if (pong.playerY() != previous) reportInput("paddle");
 	}
 
 	/** Moves the top of the player's paddle to a height on the screen. */

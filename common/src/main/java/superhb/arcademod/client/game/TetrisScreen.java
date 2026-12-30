@@ -26,6 +26,8 @@ public class TetrisScreen extends ArcadeScreen {
 	private static final int PREVIEW_U = BLOCK_U + CELL;
 	/** The menus are centered on the board, not on the machine. */
 	private static final int BOARD_CENTER = BORDER + TetrisGame.WIDTH * CELL / 2;
+	/** Room for a text about a key. */
+	private static final int HINT_WIDTH = TetrisGame.WIDTH * CELL - 2;
 	/** Position of the preview box and the texts next to the board. */
 	private static final int SIDE_X = 150;
 	private static final int PREVIEW_Y = 18;
@@ -83,8 +85,7 @@ public class TetrisScreen extends ArcadeScreen {
 		if (page == Page.GAME_OVER && ++gameOverTicks >= GAME_OVER_TICKS) {
 			returnToMenu();
 		} else if (page == Page.GAME) {
-			int held = isHeld(ArcadeKey.LEFT) ? TetrisGame.LEFT : isHeld(ArcadeKey.RIGHT) ? TetrisGame.RIGHT : 0;
-			tetris.tick(held, isHeld(ArcadeKey.DOWN));
+			tetris.tick(heldDirection(), isHeld(ArcadeKey.DOWN));
 			if (tetris.isGameOver()) {
 				page = Page.GAME_OVER;
 				gameOverTicks = 0;
@@ -93,6 +94,12 @@ public class TetrisScreen extends ArcadeScreen {
 				loop(ArcadeSounds.TETRIS_THEME);
 			}
 		}
+	}
+
+	private int heldDirection () {
+		ArcadeKey direction = horizontalKey();
+		if (direction == ArcadeKey.LEFT) return TetrisGame.LEFT;
+		return direction == ArcadeKey.RIGHT ? TetrisGame.RIGHT : 0;
 	}
 
 	@Override
@@ -167,13 +174,13 @@ public class TetrisScreen extends ArcadeScreen {
 				// Long key names would run off the board if the lines started at a fixed place.
 				int width = hints.stream().mapToInt(font::width).max().orElse(0);
 				int hintX = Math.max(left + BORDER + 2, x - width / 2);
-				for (int i = 0; i < hints.size(); i++) drawText(graphics, hints.get(i), hintX, centerY + (i - 1) * LINE, WHITE);
+				for (int i = 0; i < hints.size(); i++) drawFittingText(graphics, hints.get(i), hintX, centerY + (i - 1) * LINE, HINT_WIDTH, WHITE);
 				drawBackHint(graphics);
 			}
 			case SETTINGS -> {
 				drawTitle(graphics, Option.SETTINGS.label);
 				drawVolume(graphics, x, centerY);
-				drawText(graphics, volumeKeyHint(isEditingVolume()), left + BORDER + 2, top + GUI_HEIGHT - 30, WHITE);
+				drawFittingText(graphics, volumeKeyHint(isEditingVolume()), left + BORDER + 2, top + GUI_HEIGHT - 30, HINT_WIDTH, WHITE);
 				drawBackHint(graphics);
 			}
 			case GAME -> renderGame(graphics);
@@ -193,7 +200,7 @@ public class TetrisScreen extends ArcadeScreen {
 	}
 
 	private void drawBackHint (GuiGraphics graphics) {
-		drawText(graphics, keyHint(ArcadeKey.LEFT, "option.arcademod.back"), left + BORDER + 2, top + GUI_HEIGHT - 20, WHITE);
+		drawFittingText(graphics, keyHint(ArcadeKey.LEFT, "option.arcademod.back"), left + BORDER + 2, top + GUI_HEIGHT - 20, HINT_WIDTH, WHITE);
 	}
 
 	private void renderGame (GuiGraphics graphics) {

@@ -1,8 +1,12 @@
 package superhb.arcademod.client.gui;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.ScrollWheelHandler;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.navigation.CommonInputs;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
@@ -27,10 +31,15 @@ public class PrizeCounterScreen extends Screen {
 	private static final int ITEM_X = 31;
 	private static final int ITEM_Y = 29;
 
+	// A partial scroll over one control should not move the other.
+	private final ScrollWheelHandler prizeScroll = new ScrollWheelHandler();
+	private final ScrollWheelHandler amountScroll = new ScrollWheelHandler();
 	private final List<Prize> prizes;
+	private final Set<Integer> heldSelectKeys = new HashSet<>();
 	private int selected;
 	private int amount = 1;
 	private boolean notEnoughTickets;
+	private int pendingPurchases;
 	private int left, top;
 
 	public PrizeCounterScreen (Component title, List<Prize> prizes) {
@@ -63,19 +72,46 @@ public class PrizeCounterScreen extends Screen {
 	}
 
 	private void buy () {
+		pendingPurchases++;
 		Platform.INSTANCE.sendToServer(new BuyPrizePayload(selected, amount));
 	}
 
+	public boolean hasPendingPurchase () {
+		return pendingPurchases > 0;
+	}
+
 	public void onPurchaseResult (boolean bought) {
+		if (pendingPurchases > 0) pendingPurchases--;
 		notEnoughTickets = !bought;
+	}
+
+	@Override
+	public boolean keyPressed (int keyCode, int scanCode, int modifiers) {
+		// Only the arrow buttons may repeat. Holding Buy would spend tickets repeatedly.
+		if (CommonInputs.selected(keyCode) && !heldSelectKeys.add(keyCode) && getFocused() instanceof Button) return true;
+		return super.keyPressed(keyCode, scanCode, modifiers);
+	}
+
+	@Override
+	public boolean keyReleased (int keyCode, int scanCode, int modifiers) {
+		heldSelectKeys.remove(keyCode);
+		return super.keyReleased(keyCode, scanCode, modifiers);
+	}
+
+	@Override
+	public void removed () {
+		heldSelectKeys.clear();
 	}
 
 	@Override
 	public boolean mouseScrolled (double mouseX, double mouseY, double scrollX, double scrollY) {
 		if (super.mouseScrolled(mouseX, mouseY, scrollX, scrollY)) return true;
 		if (scrollY == 0) return false;
-		int step = scrollY > 0 ? 1 : -1;
-		if (mouseX < left + GUI_WIDTH / 2.0) select(selected - step);
+		boolean overPrize = mouseX < left + GUI_WIDTH / 2.0;
+		ScrollWheelHandler wheel = overPrize ? prizeScroll : amountScroll;
+		int step = Integer.signum(wheel.onMouseScroll(0, scrollY).y);
+		if (step == 0) return true;
+		if (overPrize) select(selected - step);
 		else changeAmount(step);
 		return true;
 	}
@@ -93,8 +129,12 @@ public class PrizeCounterScreen extends Screen {
 
 		drawCentered(graphics, title, width / 2, top + 5, DARK_GRAY);
 		drawCentered(graphics, Component.literal(Integer.toString(amount)), left + 91, top + 34, WHITE);
-		Component cost = Component.translatable("text.arcademod.cost", (long)prize.cost() * amount);
-		graphics.drawString(font, cost, left + 60, top + 60, notEnoughTickets ? RED : DARK_GRAY, false);
+		int tickets = minecraft.player.getInventory().countItem(ArcadeItems.TICKET);
+		long price = (long)prize.cost() * amount;
+		Component cost = Component.translatable("text.arcademod.cost", price);
+		// The reply may be for a different prize or amount.
+		int color = notEnoughTickets && tickets < price ? RED : DARK_GRAY;
+		graphics.drawString(font, cost, left + 60, top + 60, color, false);
 
 		ItemStack stack = prize.stack();
 		int itemX = left + ITEM_X;
@@ -104,11 +144,10 @@ public class PrizeCounterScreen extends Screen {
 		if (mouseX >= itemX && mouseX < itemX + ITEM_SIZE && mouseY >= itemY && mouseY < itemY + ITEM_SIZE) {
 			graphics.renderTooltip(font, stack, mouseX, mouseY);
 		}
-		renderTicketCount(graphics);
+		renderTicketCount(graphics, tickets);
 	}
 
-	private void renderTicketCount (GuiGraphics graphics) {
-		int tickets = minecraft.player.getInventory().countItem(ArcadeItems.TICKET);
+	private void renderTicketCount (GuiGraphics graphics, int tickets) {
 		Component text = Component.translatable("text.arcademod.tickets", tickets);
 		graphics.drawCenteredString(font, text, width / 2, top + GUI_HEIGHT + 5, WHITE);
 	}

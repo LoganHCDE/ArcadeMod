@@ -26,11 +26,27 @@ public enum ArcadeKey {
 		for (ArcadeKey key : values()) registry.accept(key.mapping);
 	}
 
+	/** Whether a key mapping is one of the arcade controls. */
+	public static boolean isControl (KeyMapping mapping) {
+		for (ArcadeKey key : values()) {
+			if (key.mapping == mapping) return true;
+		}
+		return false;
+	}
+
 	/** Returns the control that is bound to a pressed key, or null. */
 	@Nullable
 	public static ArcadeKey find (int keyCode, int scanCode) {
 		for (ArcadeKey key : values()) {
 			if (key.mapping.matches(keyCode, scanCode)) return key;
+		}
+		return null;
+	}
+
+	@Nullable
+	public static ArcadeKey findMouse (int button) {
+		for (ArcadeKey key : values()) {
+			if (key.mapping.matchesMouse(button)) return key;
 		}
 		return null;
 	}

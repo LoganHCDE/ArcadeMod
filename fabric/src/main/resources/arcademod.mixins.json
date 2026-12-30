@@ -3,6 +3,7 @@
 	"package": "superhb.arcademod.fabric.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"mixins": ["PlayerListMixin"],
+	"client": ["KeyMappingMixin"],
 	"injectors": {
 		"defaultRequire": 1
 	}

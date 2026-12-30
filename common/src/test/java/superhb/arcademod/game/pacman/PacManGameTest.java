@@ -332,6 +332,22 @@ class PacManGameTest {
 	// Ghosts
 
 	@Test
+	void meetingAtTunnelEndsCountsInBothDirections () {
+		for (Direction direction : List.of(Direction.LEFT, Direction.RIGHT)) {
+			for (boolean frightened : new boolean[] {false, true}) {
+				game = playing(1);
+				int exit = direction == Direction.LEFT ? 0 : Maze.COLUMNS - 1;
+				place(game.pacMan(), new Tile(exit, 14), direction);
+				game.turn(direction);
+				if (frightened) blinky().scare(true);
+				place(blinky(), new Tile(Maze.COLUMNS - 1 - exit, 14), direction.opposite());
+
+				assertEquals(Set.of(frightened ? Event.GHOST_EATEN : Event.DIED), game.tick(), direction.name());
+			}
+		}
+	}
+
+	@Test
 	void pacManAndGhostCannotWalkThroughEachOther () {
 		// This corridor has no side ways that the ghost could take.
 		for (int distance = 8; distance < 40; distance++) {

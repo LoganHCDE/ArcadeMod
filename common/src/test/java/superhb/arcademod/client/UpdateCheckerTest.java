@@ -14,6 +14,8 @@ class UpdateCheckerTest {
 	void comparesNumbersInsteadOfText () {
 		assertTrue(UpdateChecker.isNewer("3.0.10", "3.0.9"));
 		assertTrue(UpdateChecker.isNewer("3.1", "3.0.9"));
+		assertTrue(UpdateChecker.isNewer("4", "3.9.9"));
+		assertFalse(UpdateChecker.isNewer("3.0.0", "3"));
 		assertTrue(UpdateChecker.isNewer("10.0.0", "9.9.9"));
 		assertFalse(UpdateChecker.isNewer("2.9.9", "3.0.0"));
 		assertFalse(UpdateChecker.isNewer("3.0.0", "3.0.0"));
@@ -23,8 +25,25 @@ class UpdateCheckerTest {
 	void ignoresSuffixesAndGarbage () {
 		assertFalse(UpdateChecker.isNewer("3.0.0+1.21.4", "3.0.0"));
 		assertTrue(UpdateChecker.isNewer("3.0.1-beta", "3.0.0"));
+		assertTrue(UpdateChecker.isNewer("3.1.0-rc.1+build.2", "3.0.0"));
+		assertTrue(UpdateChecker.isNewer("3.1+build.2", "3.0.9-beta"));
 		assertFalse(UpdateChecker.isNewer("soon", "3.0.0"));
 		assertFalse(UpdateChecker.isNewer("99999999999.0.0", "3.0.0"));
+	}
+
+	@Test
+	void malformedPromosDoNotAnnounceAnUpdate () {
+		assertFalse(UpdateChecker.isNewer("3..1", "3.0.0"));
+		assertFalse(UpdateChecker.isNewer("4.2oops", "3.0.0"));
+		assertFalse(UpdateChecker.isNewer("4." + "1".repeat(1000), "3.0.0"));
+		assertFalse(UpdateChecker.isNewer("4.0.0-" + "x".repeat(1000), "3.0.0"));
+		assertFalse(UpdateChecker.isNewer("4.0.0.1", "3.0.0"));
+		assertFalse(UpdateChecker.isNewer("4.0.0", "3..1"));
+		assertNull(UpdateChecker.findLatest(JsonParser.parseString("{\"promos\":[]}").getAsJsonObject(), "1.21.4"));
+		for (String value : new String[] {"42", "[\"5.0.0\"]", "null", "true", "{}"}) {
+			JsonObject updates = JsonParser.parseString("{\"promos\":{\"1.21.4-latest\":" + value + "}}").getAsJsonObject();
+			assertNull(UpdateChecker.findLatest(updates, "1.21.4"));
+		}
 	}
 
 	@Test

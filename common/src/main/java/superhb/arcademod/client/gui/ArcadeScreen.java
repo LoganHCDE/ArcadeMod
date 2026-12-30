@@ -1,11 +1,12 @@
 package superhb.arcademod.client.gui;
 
-import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.random.RandomGenerator;
+import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -14,15 +15,18 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 import superhb.arcademod.ArcadeMod;
 import superhb.arcademod.client.ArcadeKey;
 import superhb.arcademod.client.sound.LoopingSound;
 import superhb.arcademod.config.ClientConfig;
 import superhb.arcademod.network.MachineActionPayload;
+import superhb.arcademod.network.MachineInputPayload;
 import superhb.arcademod.network.OpenMachinePayload;
 import superhb.arcademod.platform.Platform;
 import superhb.arcademod.registry.ArcadeSounds;
@@ -53,15 +57,17 @@ public abstract class ArcadeScreen extends Screen {
 	/** Center of the machine's texture. */
 	protected int centerX, centerY;
 	private float scale = 1;
+	private long nextInputReport;
 
 	private boolean waitingForCoins;
 	private boolean coinsRejected;
 	private boolean playing;
+	private boolean closed;
 	private boolean editingVolume;
-	private int volumeBeforeEdit;
+	private int pendingVolume;
 
 	private Button insertCoinButton;
-	private final Set<ArcadeKey> heldKeys = EnumSet.noneOf(ArcadeKey.class);
+	private final LinkedHashSet<ArcadeKey> heldKeys = new LinkedHashSet<>();
 	private final Map<SoundEvent, LoopingSound> loops = new HashMap<>();
 
 	/**
@@ -151,20 +157,36 @@ public abstract class ArcadeScreen extends Screen {
 
 	/** Called when the server answered an attempt to insert coins. */
 	public final void onCoinResult (boolean accepted) {
-		if (!waitingForCoins) return;
+		if (closed || !waitingForCoins) return;
 		waitingForCoins = !accepted;
 		coinsRejected = !accepted;
 		updateButton();
 	}
 
 	private void insertCoins () {
-		minecraft.getSoundManager().play(SimpleSoundInstance.forUI(ArcadeSounds.INSERT_COIN, 1, 1));
+		play(ArcadeSounds.INSERT_COIN);
 		send(MachineActionPayload.Action.INSERT_COINS, 0);
 	}
 
 	private void send (MachineActionPayload.Action action, int tickets) {
+		sendToServer(new MachineActionPayload(machine.session(), action, tickets));
+	}
+
+	protected void sendToServer (CustomPacketPayload payload) {
 		// The connection is already gone when the screen closes because the player disconnected.
-		if (minecraft.getConnection() != null) Platform.INSTANCE.sendToServer(new MachineActionPayload(machine.session(), action, tickets));
+		if (minecraft.getConnection() != null) Platform.INSTANCE.sendToServer(payload);
+	}
+
+	/** Only report new input. A held key or an open screen alone is not activity. */
+	protected final void reportInput (String control) {
+		if (!playing) return;
+		long now = Util.getMillis();
+		if (now < nextInputReport) return;
+		MachineInputPayload input = new MachineInputPayload(machine.session(), control);
+		if (!input.appliesTo(machine.game())) return;
+		// Paddle movement can arrive many times per frame.
+		nextInputReport = now + 1000;
+		sendToServer(input);
 	}
 
 	/** Converts a mouse position to the coordinates of the machine. */
@@ -186,6 +208,21 @@ public abstract class ArcadeScreen extends Screen {
 
 	protected final void drawText (GuiGraphics graphics, Component text, int x, int y, int color) {
 		graphics.drawString(font, text, x, y, color, false);
+	}
+
+	/** Draws text smaller if it is too wide. The names of keys are long in some languages. */
+	protected final void drawFittingText (GuiGraphics graphics, Component text, int x, int y, int maxWidth, int color) {
+		int width = font.width(text);
+		if (width <= maxWidth) {
+			drawText(graphics, text, x, y, color);
+			return;
+		}
+		float size = (float)maxWidth / width;
+		graphics.pose().pushPose();
+		graphics.pose().translate(x, y, 0);
+		graphics.pose().scale(size, size, 1);
+		drawText(graphics, text, 0, 0, color);
+		graphics.pose().popPose();
 	}
 
 	protected final void drawCenteredText (GuiGraphics graphics, Component text, int x, int y, int color) {
@@ -247,21 +284,23 @@ public abstract class ArcadeScreen extends Screen {
 	/** Handles a control on a page that shows the volume. Returns false if the page should handle it, for example to go back. */
 	protected final boolean onVolumeKeyPressed (ArcadeKey key) {
 		if (key == ArcadeKey.SELECT) {
+			if (editingVolume) ClientConfig.setVolume(pendingVolume);
+			else pendingVolume = ClientConfig.volume();
 			editingVolume = !editingVolume;
-			volumeBeforeEdit = ClientConfig.volume();
 			return true;
 		}
 		if (!editingVolume) return false;
-		if (key == ArcadeKey.LEFT) ClientConfig.setVolume(ClientConfig.volume() - 10);
-		if (key == ArcadeKey.RIGHT) ClientConfig.setVolume(ClientConfig.volume() + 10);
+		if (key == ArcadeKey.LEFT) pendingVolume = Math.max(0, pendingVolume - 10);
+		if (key == ArcadeKey.RIGHT) pendingVolume = Math.min(100, pendingVolume + 10);
 		return true;
 	}
 
 	protected final void drawVolume (GuiGraphics graphics, int x, int y) {
 		int color = editingVolume ? WHITE : GRAY;
-		int steps = ClientConfig.volume() / 10;
+		int volume = editingVolume ? pendingVolume : ClientConfig.volume();
+		int steps = volume / 10;
 		drawCenteredText(graphics, Component.translatable("text.arcademod.volume"), x, y, WHITE);
-		drawCenteredText(graphics, Component.literal("[" + "||".repeat(steps) + " ".repeat(10 - steps) + "] " + ClientConfig.volume() + "%"), x, y + 10, color);
+		drawCenteredText(graphics, Component.literal("[" + "||".repeat(steps) + " ".repeat(10 - steps) + "] " + volume + "%"), x, y + 10, color);
 	}
 
 	/** Shows which key edits or saves the volume. */
@@ -313,23 +352,37 @@ public abstract class ArcadeScreen extends Screen {
 		return heldKeys.contains(key);
 	}
 
+	/** The last horizontal key still held, including presses before the game started. */
+	@Nullable
+	protected final ArcadeKey horizontalKey () {
+		for (ArcadeKey key : heldKeys.reversed()) {
+			if (key == ArcadeKey.LEFT || key == ArcadeKey.RIGHT) return key;
+		}
+		return null;
+	}
+
 	protected final void setCursorVisible (boolean visible) {
 		GLFW.glfwSetInputMode(minecraft.getWindow().getWindow(), GLFW.GLFW_CURSOR, visible ? GLFW.GLFW_CURSOR_NORMAL : GLFW.GLFW_CURSOR_HIDDEN);
 	}
 
 	@Override
 	public boolean keyPressed (int keyCode, int scanCode, int modifiers) {
+		if (closed) return true;
 		if (keyCode == GLFW.GLFW_KEY_ESCAPE && editingVolume) {
-			ClientConfig.setVolume(volumeBeforeEdit);
 			editingVolume = false;
 			return true;
 		}
 		ArcadeKey key = ArcadeKey.find(keyCode, scanCode);
 		if (key == null) return super.keyPressed(keyCode, scanCode, modifiers);
+		return press(key);
+	}
+
+	private boolean press (ArcadeKey key) {
 		// The window repeats the event while a key is held down.
-		if (!heldKeys.add(key)) return true;
+		if (closed || !heldKeys.add(key)) return true;
 		if (!waitingForCoins) onKeyPressed(key);
 		else if (key == ArcadeKey.SELECT) insertCoins();
+		reportInput(key.id());
 		return true;
 	}
 
@@ -338,6 +391,21 @@ public abstract class ArcadeScreen extends Screen {
 		ArcadeKey key = ArcadeKey.find(keyCode, scanCode);
 		if (key != null) heldKeys.remove(key);
 		return super.keyReleased(keyCode, scanCode, modifiers);
+	}
+
+	@Override
+	public boolean mouseClicked (double mouseX, double mouseY, int button) {
+		// Let the insert coin button handle a click on it just once.
+		if (super.mouseClicked(mouseX, mouseY, button)) return true;
+		ArcadeKey key = ArcadeKey.findMouse(button);
+		return key != null && press(key);
+	}
+
+	@Override
+	public boolean mouseReleased (double mouseX, double mouseY, int button) {
+		ArcadeKey key = ArcadeKey.findMouse(button);
+		if (key != null) heldKeys.remove(key);
+		return super.mouseReleased(mouseX, mouseY, button) || key != null;
 	}
 
 	/** Entry above the selected one in a menu, starting over at the bottom. */
@@ -369,17 +437,22 @@ public abstract class ArcadeScreen extends Screen {
 	}
 
 	private void updateButton () {
-		if (insertCoinButton != null) insertCoinButton.visible = waitingForCoins;
+		if (insertCoinButton != null) insertCoinButton.visible = waitingForCoins && !closed;
 	}
 
 	@Override
 	public final void tick () {
-		if (!waitingForCoins) tickMachine();
+		// A resource pack prompt can restore this screen after the server session ended.
+		if (closed) {
+			if (minecraft.screen == this) onClose();
+		} else if (!waitingForCoins) tickMachine();
 	}
 
 	/** Runs for every way to leave the screen, so the player always gets the tickets or the unused coins. */
 	@Override
 	public void removed () {
+		if (closed) return;
+		closed = true;
 		finishGame();
 		stopLoops();
 		send(MachineActionPayload.Action.CLOSE, 0);

@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import superhb.arcademod.ArcadeMod;
+import superhb.arcademod.network.MachineInputPayload;
 import superhb.arcademod.platform.Platform;
 
 public final class FabricPlatform implements Platform {
@@ -39,6 +40,7 @@ public final class FabricPlatform implements Platform {
 
 	@Override
 	public void sendToServer (CustomPacketPayload payload) {
+		if (payload instanceof MachineInputPayload && !ClientPlayNetworking.canSend(MachineInputPayload.TYPE)) return;
 		ClientPlayNetworking.send(payload);
 	}
 }

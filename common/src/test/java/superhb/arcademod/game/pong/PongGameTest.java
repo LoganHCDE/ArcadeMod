@@ -36,6 +36,20 @@ class PongGameTest {
 	}
 
 	@Test
+	void ballReflectsAtTheInsideEdgesOfBothWalls () {
+		int top = PongGame.WALL_HEIGHT;
+		int bottom = PongGame.FIELD_HEIGHT - PongGame.WALL_HEIGHT - PongGame.BALL_SIZE;
+		// A steep shot travels six pixels per tick. Four to the wall leaves two on the way back.
+		game.placeBall(100, top + 4, 1, -1, Angle.STEEP);
+		assertEquals(Set.of(Event.WALL), game.tick());
+		assertEquals(top + 2, game.ballY());
+
+		game.placeBall(100, bottom - 4, 1, 1, Angle.STEEP);
+		assertEquals(Set.of(Event.WALL), game.tick());
+		assertEquals(bottom - 2, game.ballY());
+	}
+
+	@Test
 	void ballDoesNotStickToTheWall () {
 		game.placeBall(100, 5, 1, -1, Angle.STEEP);
 		assertEquals(EnumSet.of(Event.WALL), game.tick());

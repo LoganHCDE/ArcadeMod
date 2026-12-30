@@ -94,6 +94,9 @@ public final class PongGame {
 		boolean top = directionY < 0 && ballY < WALL_HEIGHT;
 		boolean bottom = directionY > 0 && ballY + BALL_SIZE > FIELD_HEIGHT - WALL_HEIGHT;
 		if (top || bottom) {
+			// The part of the step past the wall takes the ball back into the field.
+			int edge = top ? WALL_HEIGHT : FIELD_HEIGHT - WALL_HEIGHT - BALL_SIZE;
+			ballY = 2 * edge - ballY;
 			directionY = -directionY;
 			events.add(Event.WALL);
 		}

@@ -4,6 +4,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.SharedConstants;
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
@@ -19,6 +21,7 @@ import superhb.arcademod.network.BuyPrizePayload;
 import superhb.arcademod.network.CloseMachinePayload;
 import superhb.arcademod.network.CoinResultPayload;
 import superhb.arcademod.network.MachineActionPayload;
+import superhb.arcademod.network.MachineInputPayload;
 import superhb.arcademod.network.OpenMachinePayload;
 import superhb.arcademod.network.OpenPrizeCounterPayload;
 import superhb.arcademod.network.PurchaseResultPayload;
@@ -61,9 +64,11 @@ public final class ArcadeServer {
 	public static void openMachine (ServerPlayer player, BlockPos pos, ArcadeGame game) {
 		closeMachine(player);
 		UUID uuid = player.getUUID();
+		OPEN_COUNTERS.remove(uuid);
 		boolean coinsRequired = needsCoins(player);
 		TicketAllowance allowance = ALLOWANCES.computeIfAbsent(uuid, key -> new TicketAllowance());
-		SESSIONS.put(uuid, new MachineSession(++lastSessionId, game, positionOf(player, pos), coinsRequired, allowance));
+		if (++lastSessionId == CloseMachinePayload.PRIZE_COUNTER) lastSessionId++;
+		SESSIONS.put(uuid, new MachineSession(lastSessionId, game, positionOf(player, pos), coinsRequired, allowance));
 		Platform.INSTANCE.sendToPlayer(player, new OpenMachinePayload(lastSessionId, game, coinsRequired));
 	}
 
@@ -75,21 +80,35 @@ public final class ArcadeServer {
 		MachineSession session = SESSIONS.get(player.getUUID());
 		// The packet can be late and belong to a machine that the player used before.
 		if (session == null || session.id() != payload.session()) return;
-		long time = player.serverLevel().getGameTime();
+		// Not the game time, because the client keeps playing at full speed while the server lags or is frozen.
+		long time = Util.getMillis() / SharedConstants.MILLIS_PER_TICK;
 
 		switch (payload.action()) {
 			case INSERT_COINS -> {
 				if (!session.acceptsCoins() || !checkMachine(player, session)) return;
-				boolean accepted = Inventories.take(player, ArcadeItems.COIN, session.game().cost());
-				if (accepted) session.pay();
+				boolean accepted = insertCoins(player, session);
 				Platform.INSTANCE.sendToPlayer(player, new CoinResultPayload(accepted));
 			}
 			case START -> {
-				if (checkMachine(player, session)) session.start(time);
+				if (checkMachine(player, session) && session.start(time)) player.resetLastActionTime();
 			}
 			case FINISH -> giveTickets(player, session.finish(payload.tickets(), time));
 			case CLOSE -> closeMachine(player);
 		}
+	}
+
+	static boolean insertCoins (ServerPlayer player, MachineSession session) {
+		if (!Inventories.take(player, ArcadeItems.COIN, session.game().cost())) return false;
+		session.pay();
+		player.resetLastActionTime();
+		return true;
+	}
+
+	/** Games run locally. Only input at the current machine counts towards the server's idle timeout. */
+	public static void handleMachineInput (MachineInputPayload input, ServerPlayer player) {
+		MachineSession session = SESSIONS.get(player.getUUID());
+		if (session == null || session.id() != input.session() || !session.isPlaying()) return;
+		if (input.appliesTo(session.game()) && isAtMachine(player, session)) player.resetLastActionTime();
 	}
 
 	/** Sends the player away if the machine can't be used anymore. A game that already runs may be finished. */
@@ -127,15 +146,20 @@ public final class ArcadeServer {
 	}
 
 	public static void handleBuyPrize (BuyPrizePayload payload, ServerPlayer player) {
-		if (!isAtPrizeCounter(player)) return;
+		if (!checkPrizeCounter(player, reply -> Platform.INSTANCE.sendToPlayer(player, reply))) return;
 		if (payload.index() < 0 || payload.index() >= prizes.size()) return;
 		if (payload.amount() < 1 || payload.amount() > MAX_PRIZE_AMOUNT) return;
 
-		Prize prize = prizes.get(payload.index());
-		long cost = (long)prize.cost() * payload.amount();
-		boolean bought = cost <= Integer.MAX_VALUE && Inventories.take(player, ArcadeItems.TICKET, (int)cost);
-		if (bought) Inventories.give(player, prize.stack(), payload.amount());
+		boolean bought = buyPrize(player, prizes.get(payload.index()), payload.amount());
 		Platform.INSTANCE.sendToPlayer(player, new PurchaseResultPayload(bought));
+	}
+
+	static boolean buyPrize (ServerPlayer player, Prize prize, int amount) {
+		long cost = (long)prize.cost() * amount;
+		if (cost > Integer.MAX_VALUE || !Inventories.take(player, ArcadeItems.TICKET, (int)cost)) return false;
+		Inventories.give(player, prize.stack(), amount);
+		player.resetLastActionTime();
+		return true;
 	}
 
 	private static boolean isAtPrizeCounter (ServerPlayer player) {
@@ -143,6 +167,17 @@ public final class ArcadeServer {
 		return counter != null
 				&& canReach(player, counter)
 				&& player.level().getBlockState(counter.pos()).getBlock() instanceof PrizeCounterBlock;
+	}
+
+	static boolean checkPrizeCounter (ServerPlayer player, java.util.function.Consumer<CloseMachinePayload> close) {
+		if (player.containerMenu != player.inventoryMenu) {
+			OPEN_COUNTERS.remove(player.getUUID());
+			return false;
+		}
+		if (isAtPrizeCounter(player)) return true;
+		// A vanilla close packet could dismiss an unrelated screen by the time it arrives.
+		if (OPEN_COUNTERS.remove(player.getUUID()) != null) close.accept(new CloseMachinePayload(CloseMachinePayload.PRIZE_COUNTER));
+		return false;
 	}
 
 	/** Where a block is that the player uses right now. */

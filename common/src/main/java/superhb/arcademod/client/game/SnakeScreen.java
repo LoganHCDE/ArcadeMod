@@ -23,6 +23,8 @@ public class SnakeScreen extends ArcadeScreen {
 	private static final int ARROW_WIDTH = 7;
 	private static final int ARROW_HEIGHT = 11;
 	private static final int LINE = 10;
+	/** Left end of the texts that explain the keys. */
+	private static final int HINT_X = 14;
 	private static final int GAME_OVER_TICKS = 60;
 	private static final int SCORE_COLOR = 0xFF404040;
 
@@ -142,10 +144,10 @@ public class SnakeScreen extends ArcadeScreen {
 				drawTitle(graphics, Option.CONTROLS.label);
 				int y = centerY - LINE;
 				for (ArcadeKey key : ArcadeKey.values()) {
-					drawText(graphics, keyHint(key, "control.arcademod." + key.id()), left + 14, y, WHITE);
+					drawHint(graphics, keyHint(key, "control.arcademod." + key.id()), y);
 					y += LINE;
 				}
-				drawText(graphics, keyHint(ArcadeKey.LEFT, "option.arcademod.back"), left + 14, top + GUI_HEIGHT - 34, WHITE);
+				drawHint(graphics, keyHint(ArcadeKey.LEFT, "option.arcademod.back"), top + GUI_HEIGHT - 34);
 			}
 			case GAME -> renderGame(graphics);
 			case GAME_OVER -> {
@@ -153,6 +155,10 @@ public class SnakeScreen extends ArcadeScreen {
 				drawCenteredText(graphics, score(), centerX, centerY - LINE, WHITE);
 			}
 		}
+	}
+
+	private void drawHint (GuiGraphics graphics, Component hint, int y) {
+		drawFittingText(graphics, hint, left + HINT_X, y, GUI_WIDTH - BORDER - HINT_X, WHITE);
 	}
 
 	private void drawTitle (GuiGraphics graphics, Component title) {
