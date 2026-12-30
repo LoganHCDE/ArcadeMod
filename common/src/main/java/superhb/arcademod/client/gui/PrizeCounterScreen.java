@@ -4,6 +4,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.ScrollWheelHandler;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.navigation.CommonInputs;
 import net.minecraft.client.gui.screens.Screen;
@@ -30,6 +31,9 @@ public class PrizeCounterScreen extends Screen {
 	private static final int ITEM_X = 31;
 	private static final int ITEM_Y = 29;
 
+	// A partial scroll over one control should not move the other.
+	private final ScrollWheelHandler prizeScroll = new ScrollWheelHandler();
+	private final ScrollWheelHandler amountScroll = new ScrollWheelHandler();
 	private final List<Prize> prizes;
 	private final Set<Integer> heldSelectKeys = new HashSet<>();
 	private int selected;
@@ -96,8 +100,11 @@ public class PrizeCounterScreen extends Screen {
 	public boolean mouseScrolled (double mouseX, double mouseY, double scrollX, double scrollY) {
 		if (super.mouseScrolled(mouseX, mouseY, scrollX, scrollY)) return true;
 		if (scrollY == 0) return false;
-		int step = scrollY > 0 ? 1 : -1;
-		if (mouseX < left + GUI_WIDTH / 2.0) select(selected - step);
+		boolean overPrize = mouseX < left + GUI_WIDTH / 2.0;
+		ScrollWheelHandler wheel = overPrize ? prizeScroll : amountScroll;
+		int step = Integer.signum(wheel.onMouseScroll(0, scrollY).y);
+		if (step == 0) return true;
+		if (overPrize) select(selected - step);
 		else changeAmount(step);
 		return true;
 	}
