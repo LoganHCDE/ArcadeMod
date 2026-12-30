@@ -13,6 +13,7 @@ neoForge {
 }
 
 configurations {
+    mockitoAgent { canBeConsumed = false }
     commonJava { canBeResolved = false; canBeConsumed = true }
     commonResources { canBeResolved = false; canBeConsumed = true }
 }
@@ -27,8 +28,12 @@ dependencies {
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testImplementation 'org.mockito:mockito-subclass:5.14.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    mockitoAgent('org.mockito:mockito-core:5.14.2') { transitive = false }
 }
 
 test {
     useJUnitPlatform()
+    // Static mocks need instrumentation even when the JVM disallows dynamic attachment.
+    def agent = configurations.mockitoAgent
+    jvmArgumentProviders.add({ ["-javaagent:" + agent.singleFile] } as CommandLineArgumentProvider)
 }
