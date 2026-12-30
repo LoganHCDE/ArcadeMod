@@ -3,6 +3,7 @@ package superhb.arcademod.forge;
 import java.nio.file.Path;
 import java.util.Set;
 import java.util.function.BiFunction;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,6 +15,7 @@ import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.loading.FMLPaths;
 import net.minecraftforge.network.PacketDistributor;
 import superhb.arcademod.ArcadeMod;
+import superhb.arcademod.network.MachineInputPayload;
 import superhb.arcademod.platform.Platform;
 
 public final class ForgePlatform implements Platform {
@@ -39,6 +41,12 @@ public final class ForgePlatform implements Platform {
 
 	@Override
 	public void sendToServer (CustomPacketPayload payload) {
+		if (payload instanceof MachineInputPayload) {
+			if (ForgeNetwork.INPUT.isRemotePresent(Minecraft.getInstance().getConnection().getConnection())) {
+				ForgeNetwork.INPUT.send(payload, PacketDistributor.SERVER.noArg());
+			}
+			return;
+		}
 		ForgeNetwork.CHANNEL.send(payload, PacketDistributor.SERVER.noArg());
 	}
 }

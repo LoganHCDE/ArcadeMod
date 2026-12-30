@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.random.RandomGenerator;
+import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -14,6 +15,7 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -23,6 +25,7 @@ import superhb.arcademod.client.ArcadeKey;
 import superhb.arcademod.client.sound.LoopingSound;
 import superhb.arcademod.config.ClientConfig;
 import superhb.arcademod.network.MachineActionPayload;
+import superhb.arcademod.network.MachineInputPayload;
 import superhb.arcademod.network.OpenMachinePayload;
 import superhb.arcademod.platform.Platform;
 import superhb.arcademod.registry.ArcadeSounds;
@@ -53,6 +56,7 @@ public abstract class ArcadeScreen extends Screen {
 	/** Center of the machine's texture. */
 	protected int centerX, centerY;
 	private float scale = 1;
+	private long nextInputReport;
 
 	private boolean waitingForCoins;
 	private boolean coinsRejected;
@@ -163,8 +167,24 @@ public abstract class ArcadeScreen extends Screen {
 	}
 
 	private void send (MachineActionPayload.Action action, int tickets) {
+		sendToServer(new MachineActionPayload(machine.session(), action, tickets));
+	}
+
+	protected void sendToServer (CustomPacketPayload payload) {
 		// The connection is already gone when the screen closes because the player disconnected.
-		if (minecraft.getConnection() != null) Platform.INSTANCE.sendToServer(new MachineActionPayload(machine.session(), action, tickets));
+		if (minecraft.getConnection() != null) Platform.INSTANCE.sendToServer(payload);
+	}
+
+	/** Only report new input. A held key or an open screen alone is not activity. */
+	protected final void reportInput (String control) {
+		if (!playing) return;
+		long now = Util.getMillis();
+		if (now < nextInputReport) return;
+		MachineInputPayload input = new MachineInputPayload(machine.session(), control);
+		if (!input.appliesTo(machine.game())) return;
+		// Paddle movement can arrive many times per frame.
+		nextInputReport = now + 1000;
+		sendToServer(input);
 	}
 
 	/** Converts a mouse position to the coordinates of the machine. */
@@ -330,6 +350,7 @@ public abstract class ArcadeScreen extends Screen {
 		if (!heldKeys.add(key)) return true;
 		if (!waitingForCoins) onKeyPressed(key);
 		else if (key == ArcadeKey.SELECT) insertCoins();
+		reportInput(key.id());
 		return true;
 	}
 

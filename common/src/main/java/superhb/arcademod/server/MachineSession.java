@@ -42,6 +42,10 @@ final class MachineSession {
 		return coinsRequired;
 	}
 
+	boolean isPlaying () {
+		return playing;
+	}
+
 	/** Whether the machine takes coins right now. False while a game runs or when it was already paid for. */
 	boolean acceptsCoins () {
 		return coinsRequired && !paid && !playing;
