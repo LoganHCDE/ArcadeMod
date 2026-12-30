@@ -93,8 +93,12 @@ public class PrizeCounterScreen extends Screen {
 
 		drawCentered(graphics, title, width / 2, top + 5, DARK_GRAY);
 		drawCentered(graphics, Component.literal(Integer.toString(amount)), left + 91, top + 34, WHITE);
-		Component cost = Component.translatable("text.arcademod.cost", (long)prize.cost() * amount);
-		graphics.drawString(font, cost, left + 60, top + 60, notEnoughTickets ? RED : DARK_GRAY, false);
+		int tickets = minecraft.player.getInventory().countItem(ArcadeItems.TICKET);
+		long price = (long)prize.cost() * amount;
+		Component cost = Component.translatable("text.arcademod.cost", price);
+		// The reply may be for a different prize or amount.
+		int color = notEnoughTickets && tickets < price ? RED : DARK_GRAY;
+		graphics.drawString(font, cost, left + 60, top + 60, color, false);
 
 		ItemStack stack = prize.stack();
 		int itemX = left + ITEM_X;
@@ -104,11 +108,10 @@ public class PrizeCounterScreen extends Screen {
 		if (mouseX >= itemX && mouseX < itemX + ITEM_SIZE && mouseY >= itemY && mouseY < itemY + ITEM_SIZE) {
 			graphics.renderTooltip(font, stack, mouseX, mouseY);
 		}
-		renderTicketCount(graphics);
+		renderTicketCount(graphics, tickets);
 	}
 
-	private void renderTicketCount (GuiGraphics graphics) {
-		int tickets = minecraft.player.getInventory().countItem(ArcadeItems.TICKET);
+	private void renderTicketCount (GuiGraphics graphics, int tickets) {
 		Component text = Component.translatable("text.arcademod.tickets", tickets);
 		graphics.drawCenteredString(font, text, width / 2, top + GUI_HEIGHT + 5, WHITE);
 	}
