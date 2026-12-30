@@ -30,6 +30,21 @@ class PrizeListTest {
 	}
 
 	@Test
+	void rejectsCostsThatWouldRoundOrWrap () {
+		List<Prize> prizes = parse("""
+				[
+					{"item": "minecraft:diamond", "cost": 1.9},
+					{"item": "minecraft:diamond", "cost": 4294967297},
+					{"item": "minecraft:diamond", "cost": -4294967295},
+					{"item": "minecraft:diamond", "cost": 1e10000},
+					{"item": "minecraft:diamond", "cost": 1e9999999999},
+					{"item": "minecraft:iron_ingot", "cost": 1},
+					{"item": "minecraft:iron_ingot", "cost": 2147483647}
+				]""");
+		assertEquals(List.of(1, Integer.MAX_VALUE), prizes.stream().map(Prize::cost).toList());
+	}
+
+	@Test
 	void readsItemsWithComponents () {
 		List<Prize> prizes = parse("""
 				[
