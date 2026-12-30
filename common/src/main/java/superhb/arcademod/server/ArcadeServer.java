@@ -4,7 +4,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
@@ -148,7 +147,7 @@ public final class ArcadeServer {
 				&& player.level().getBlockState(counter.pos()).getBlock() instanceof PrizeCounterBlock;
 	}
 
-	static boolean checkPrizeCounter (ServerPlayer player, Consumer<CloseMachinePayload> close) {
+	static boolean checkPrizeCounter (ServerPlayer player, java.util.function.Consumer<CloseMachinePayload> close) {
 		if (player.containerMenu != player.inventoryMenu) {
 			OPEN_COUNTERS.remove(player.getUUID());
 			return false;
