@@ -8,6 +8,7 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.io.Reader;
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.jetbrains.annotations.Nullable;
@@ -58,7 +59,14 @@ public final class JsonFiles {
 	static int getInt (@Nullable JsonObject json, String key, int min, int max, int fallback) {
 		if (json == null || !json.has(key)) return fallback;
 		JsonElement value = json.get(key);
-		if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber()) return Math.clamp(value.getAsInt(), min, max);
+		if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber()) {
+			try {
+				// Clamp before converting to int, which can wrap outside the range.
+				return value.getAsBigDecimal().max(BigDecimal.valueOf(min)).min(BigDecimal.valueOf(max)).intValue();
+			} catch (NumberFormatException e) {
+				// Gson can read a number whose exponent is too large to convert.
+			}
+		}
 		ArcadeMod.LOGGER.warn("Config option '{}' must be a number, using {}", key, fallback);
 		return fallback;
 	}
