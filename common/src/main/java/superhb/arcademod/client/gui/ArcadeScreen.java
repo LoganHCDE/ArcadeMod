@@ -57,6 +57,7 @@ public abstract class ArcadeScreen extends Screen {
 	private boolean waitingForCoins;
 	private boolean coinsRejected;
 	private boolean playing;
+	private boolean closed;
 	private boolean editingVolume;
 	private int volumeBeforeEdit;
 
@@ -151,7 +152,7 @@ public abstract class ArcadeScreen extends Screen {
 
 	/** Called when the server answered an attempt to insert coins. */
 	public final void onCoinResult (boolean accepted) {
-		if (!waitingForCoins) return;
+		if (closed || !waitingForCoins) return;
 		waitingForCoins = !accepted;
 		coinsRejected = !accepted;
 		updateButton();
@@ -320,6 +321,7 @@ public abstract class ArcadeScreen extends Screen {
 	@Override
 	public boolean keyPressed (int keyCode, int scanCode, int modifiers) {
 		if (keyCode == GLFW.GLFW_KEY_ESCAPE && editingVolume) {
+			if (closed) return true;
 			ClientConfig.setVolume(volumeBeforeEdit);
 			editingVolume = false;
 			return true;
@@ -327,7 +329,7 @@ public abstract class ArcadeScreen extends Screen {
 		ArcadeKey key = ArcadeKey.find(keyCode, scanCode);
 		if (key == null) return super.keyPressed(keyCode, scanCode, modifiers);
 		// The window repeats the event while a key is held down.
-		if (!heldKeys.add(key)) return true;
+		if (closed || !heldKeys.add(key)) return true;
 		if (!waitingForCoins) onKeyPressed(key);
 		else if (key == ArcadeKey.SELECT) insertCoins();
 		return true;
@@ -369,17 +371,22 @@ public abstract class ArcadeScreen extends Screen {
 	}
 
 	private void updateButton () {
-		if (insertCoinButton != null) insertCoinButton.visible = waitingForCoins;
+		if (insertCoinButton != null) insertCoinButton.visible = waitingForCoins && !closed;
 	}
 
 	@Override
 	public final void tick () {
-		if (!waitingForCoins) tickMachine();
+		// A resource pack prompt can restore this screen after the server session ended.
+		if (closed) {
+			if (minecraft.screen == this) onClose();
+		} else if (!waitingForCoins) tickMachine();
 	}
 
 	/** Runs for every way to leave the screen, so the player always gets the tickets or the unused coins. */
 	@Override
 	public void removed () {
+		if (closed) return;
+		closed = true;
 		finishGame();
 		stopLoops();
 		send(MachineActionPayload.Action.CLOSE, 0);
