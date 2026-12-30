@@ -81,7 +81,11 @@ download () {
 
 # Prints the version of a Fabric API jar for this Minecraft version. Fails for other files, such as single modules of it.
 fabric_api_version () {
-	expr "${1##*/}" : 'fabric-api-\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)+'"$minecraft"'\.jar$'
+	# A dot in a regular expression could match a line break and split the rollback list.
+	api_name=${1##*/}
+	api_base=${api_name%+"$minecraft".jar}
+	[ "$api_base" != "$api_name" ] || return 1
+	expr "$api_base" : 'fabric-api-\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$'
 }
 
 # Whether the mods folder has a newer Fabric API than the one that this installer would download.
@@ -119,8 +123,16 @@ install_files () {
 	done
 }
 
-# Undoes install_files.
+# Undoes install_files and clear_old_files.
 restore_files () {
+	if [ -f "$staging/disabled" ]; then
+		while IFS= read -r disabled; do
+			old_name=${disabled%.disabled*}
+			# A file that is still in the staging folder was not renamed. The loop below puts it back.
+			[ -e "$staging/old/$old_name" ] || [ -L "$staging/old/$old_name" ] || mv "$mods/$disabled" "$mods/$old_name" ||
+				echo "$old_name is still turned off, rename $mods/$disabled back to it." >&2
+		done <"$staging/disabled"
+	fi
 	if [ -f "$staging/installed" ]; then
 		while IFS= read -r new; do rm -f "$mods/$new"; done <"$staging/installed"
 	fi
@@ -146,7 +158,8 @@ clear_old_files () {
 			disabled="$old_name.disabled$number"
 			number=$((number + 1))
 		done
-		mv "$old" "$mods/$disabled"
+		printf '%s\n' "$disabled" >>"$staging/disabled"
+		mv "$old" "$mods/$disabled" || fail 'Could not replace the old files.'
 		echo "Turned off $old_name, it is now called $disabled"
 	done
 }
