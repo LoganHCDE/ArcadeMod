@@ -58,7 +58,7 @@ public abstract class ArcadeScreen extends Screen {
 	private boolean coinsRejected;
 	private boolean playing;
 	private boolean editingVolume;
-	private int volumeBeforeEdit;
+	private int pendingVolume;
 
 	private Button insertCoinButton;
 	private final Set<ArcadeKey> heldKeys = EnumSet.noneOf(ArcadeKey.class);
@@ -247,21 +247,23 @@ public abstract class ArcadeScreen extends Screen {
 	/** Handles a control on a page that shows the volume. Returns false if the page should handle it, for example to go back. */
 	protected final boolean onVolumeKeyPressed (ArcadeKey key) {
 		if (key == ArcadeKey.SELECT) {
+			if (editingVolume) ClientConfig.setVolume(pendingVolume);
+			else pendingVolume = ClientConfig.volume();
 			editingVolume = !editingVolume;
-			volumeBeforeEdit = ClientConfig.volume();
 			return true;
 		}
 		if (!editingVolume) return false;
-		if (key == ArcadeKey.LEFT) ClientConfig.setVolume(ClientConfig.volume() - 10);
-		if (key == ArcadeKey.RIGHT) ClientConfig.setVolume(ClientConfig.volume() + 10);
+		if (key == ArcadeKey.LEFT) pendingVolume = Math.max(0, pendingVolume - 10);
+		if (key == ArcadeKey.RIGHT) pendingVolume = Math.min(100, pendingVolume + 10);
 		return true;
 	}
 
 	protected final void drawVolume (GuiGraphics graphics, int x, int y) {
 		int color = editingVolume ? WHITE : GRAY;
-		int steps = ClientConfig.volume() / 10;
+		int volume = editingVolume ? pendingVolume : ClientConfig.volume();
+		int steps = volume / 10;
 		drawCenteredText(graphics, Component.translatable("text.arcademod.volume"), x, y, WHITE);
-		drawCenteredText(graphics, Component.literal("[" + "||".repeat(steps) + " ".repeat(10 - steps) + "] " + ClientConfig.volume() + "%"), x, y + 10, color);
+		drawCenteredText(graphics, Component.literal("[" + "||".repeat(steps) + " ".repeat(10 - steps) + "] " + volume + "%"), x, y + 10, color);
 	}
 
 	/** Shows which key edits or saves the volume. */
@@ -320,7 +322,6 @@ public abstract class ArcadeScreen extends Screen {
 	@Override
 	public boolean keyPressed (int keyCode, int scanCode, int modifiers) {
 		if (keyCode == GLFW.GLFW_KEY_ESCAPE && editingVolume) {
-			ClientConfig.setVolume(volumeBeforeEdit);
 			editingVolume = false;
 			return true;
 		}
