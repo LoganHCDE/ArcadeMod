@@ -193,9 +193,10 @@ public class PacManScreen extends ArcadeScreen {
 			case CONTROLS -> {
 				drawTitle(graphics, Option.CONTROLS.label);
 				int lineY = y - 20;
+				int hintX = x - 30;
 				for (ArcadeKey key : ArcadeKey.values()) {
 					if (key == ArcadeKey.SELECT) continue;
-					drawText(graphics, keyHint(key, "control.arcademod." + key.id()), x - 30, lineY, WHITE);
+					drawFittingText(graphics, keyHint(key, "control.arcademod." + key.id()), hintX, lineY, mazeX(MAZE_WIDTH) - hintX, WHITE);
 					lineY += LINE;
 				}
 				drawBackHint(graphics);
@@ -204,7 +205,7 @@ public class PacManScreen extends ArcadeScreen {
 				drawTitle(graphics, Option.SETTINGS.label);
 				drawVolume(graphics, x, y - 30);
 				drawBackHint(graphics);
-				drawText(graphics, volumeKeyHint(isEditingVolume()), mazeX(2), mazeY(GUI_HEIGHT - 40), WHITE);
+				drawFittingText(graphics, volumeKeyHint(isEditingVolume()), mazeX(2), mazeY(GUI_HEIGHT - 40), MAZE_WIDTH - 2, WHITE);
 			}
 			case GAME -> renderGame(graphics);
 			case GAME_OVER -> {
@@ -220,7 +221,7 @@ public class PacManScreen extends ArcadeScreen {
 	}
 
 	private void drawBackHint (GuiGraphics graphics) {
-		drawText(graphics, keyHint(ArcadeKey.LEFT, "option.arcademod.back"), mazeX(2), mazeY(GUI_HEIGHT - 30), WHITE);
+		drawFittingText(graphics, keyHint(ArcadeKey.LEFT, "option.arcademod.back"), mazeX(2), mazeY(GUI_HEIGHT - 30), MAZE_WIDTH - 2, WHITE);
 	}
 
 	/** Menus use half the size of the machine, but measured from the corner of the maze. */
