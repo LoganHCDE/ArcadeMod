@@ -5,8 +5,6 @@ abstract class Walker {
 	/** Where a walker leaves the maze through the tunnel, and where it comes back on the other side. */
 	private static final int LEFT_EXIT = 0;
 	private static final int RIGHT_EXIT = (Maze.COLUMNS - 1) * Maze.TILE;
-	private static final int LEFT_ENTRANCE = 5;
-	private static final int RIGHT_ENTRANCE = RIGHT_EXIT - LEFT_ENTRANCE;
 
 	private double x;
 	private double y;
@@ -58,8 +56,9 @@ abstract class Walker {
 
 	/** Moves up to one pixel. Returns whether the walker arrived at the center of another tile. */
 	final boolean advance (double distance) {
-		if (direction == Direction.LEFT && x() <= LEFT_EXIT) x = RIGHT_ENTRANCE;
-		if (direction == Direction.RIGHT && x() >= RIGHT_EXIT) x = LEFT_ENTRANCE;
+		// Enter on the opposite end tile so two walkers cannot skip past each other.
+		if (direction == Direction.LEFT && x() <= LEFT_EXIT) x = RIGHT_EXIT;
+		if (direction == Direction.RIGHT && x() >= RIGHT_EXIT) x = LEFT_EXIT;
 		int oldX = x();
 		int oldY = y();
 		x += direction.dx * distance;
