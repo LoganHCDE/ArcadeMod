@@ -58,4 +58,15 @@ class PrizeListTest {
 		assertEquals(1, prizes.size());
 		assertTrue(prizes.getFirst().stack().is(Items.ENDER_PEARL));
 	}
+
+	@Test
+	void skipsAnEntryWithAWrongComponent () {
+		List<Prize> prizes = parse("""
+				[
+					{"item": "minecraft:diamond_sword", "components": {"minecraft:damage": -1, "minecraft:rarity": "epic"}, "cost": 500},
+					{"item": "minecraft:diamond_sword", "components": {"minecraft:enchantments": {"levels": {"minecraft:sharpnes": 5}}}, "cost": 500},
+					{"item": "minecraft:diamond_sword", "components": {"minecraft:enchantment": {"levels": {"minecraft:sharpness": 5}}}, "cost": 500}
+				]""");
+		assertEquals(List.of(), prizes);
+	}
 }
