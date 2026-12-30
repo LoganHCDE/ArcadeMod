@@ -52,6 +52,8 @@ public class TetrisScreen extends ArcadeScreen {
 	private int startLevel = TetrisGame.MIN_LEVEL;
 	private TetrisGame tetris;
 	private int gameOverTicks;
+	/** The arrow key that was pressed last. It wins while both are held down. */
+	private ArcadeKey lastArrow = ArcadeKey.LEFT;
 
 	public TetrisScreen (OpenMachinePayload machine) {
 		super(machine, ArcadeMod.id("textures/gui/tetrominoes.png"), 256, GUI_WIDTH, GUI_HEIGHT, 0.9F);
@@ -83,8 +85,7 @@ public class TetrisScreen extends ArcadeScreen {
 		if (page == Page.GAME_OVER && ++gameOverTicks >= GAME_OVER_TICKS) {
 			returnToMenu();
 		} else if (page == Page.GAME) {
-			int held = isHeld(ArcadeKey.LEFT) ? TetrisGame.LEFT : isHeld(ArcadeKey.RIGHT) ? TetrisGame.RIGHT : 0;
-			tetris.tick(held, isHeld(ArcadeKey.DOWN));
+			tetris.tick(heldDirection(), isHeld(ArcadeKey.DOWN));
 			if (tetris.isGameOver()) {
 				page = Page.GAME_OVER;
 				gameOverTicks = 0;
@@ -93,6 +94,14 @@ public class TetrisScreen extends ArcadeScreen {
 				loop(ArcadeSounds.TETRIS_THEME);
 			}
 		}
+	}
+
+	private int heldDirection () {
+		boolean left = isHeld(ArcadeKey.LEFT);
+		boolean right = isHeld(ArcadeKey.RIGHT);
+		if (left && right) return lastArrow == ArcadeKey.LEFT ? TetrisGame.LEFT : TetrisGame.RIGHT;
+		if (left) return TetrisGame.LEFT;
+		return right ? TetrisGame.RIGHT : 0;
 	}
 
 	@Override
@@ -116,6 +125,7 @@ public class TetrisScreen extends ArcadeScreen {
 				if (!onVolumeKeyPressed(key) && key == ArcadeKey.LEFT) page = Page.MAIN;
 			}
 			case GAME -> {
+				if (key == ArcadeKey.LEFT || key == ArcadeKey.RIGHT) lastArrow = key;
 				switch (key) {
 					case UP -> tetris.rotate();
 					case DOWN -> tetris.softDrop();
