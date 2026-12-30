@@ -1,8 +1,11 @@
 package superhb.arcademod.client.gui;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.navigation.CommonInputs;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
@@ -28,6 +31,7 @@ public class PrizeCounterScreen extends Screen {
 	private static final int ITEM_Y = 29;
 
 	private final List<Prize> prizes;
+	private final Set<Integer> heldSelectKeys = new HashSet<>();
 	private int selected;
 	private int amount = 1;
 	private boolean notEnoughTickets;
@@ -68,6 +72,24 @@ public class PrizeCounterScreen extends Screen {
 
 	public void onPurchaseResult (boolean bought) {
 		notEnoughTickets = !bought;
+	}
+
+	@Override
+	public boolean keyPressed (int keyCode, int scanCode, int modifiers) {
+		// Only the arrow buttons may repeat. Holding Buy would spend tickets repeatedly.
+		if (CommonInputs.selected(keyCode) && !heldSelectKeys.add(keyCode) && getFocused() instanceof Button) return true;
+		return super.keyPressed(keyCode, scanCode, modifiers);
+	}
+
+	@Override
+	public boolean keyReleased (int keyCode, int scanCode, int modifiers) {
+		heldSelectKeys.remove(keyCode);
+		return super.keyReleased(keyCode, scanCode, modifiers);
+	}
+
+	@Override
+	public void removed () {
+		heldSelectKeys.clear();
 	}
 
 	@Override
