@@ -35,6 +35,14 @@ public enum ArcadeKey {
 		return null;
 	}
 
+	@Nullable
+	public static ArcadeKey findMouse (int button) {
+		for (ArcadeKey key : values()) {
+			if (key.mapping.matchesMouse(button)) return key;
+		}
+		return null;
+	}
+
 	/** Name used in translation keys. */
 	public String id () {
 		return id;

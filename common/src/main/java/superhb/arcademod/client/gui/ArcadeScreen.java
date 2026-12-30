@@ -326,6 +326,10 @@ public abstract class ArcadeScreen extends Screen {
 		}
 		ArcadeKey key = ArcadeKey.find(keyCode, scanCode);
 		if (key == null) return super.keyPressed(keyCode, scanCode, modifiers);
+		return press(key);
+	}
+
+	private boolean press (ArcadeKey key) {
 		// The window repeats the event while a key is held down.
 		if (!heldKeys.add(key)) return true;
 		if (!waitingForCoins) onKeyPressed(key);
@@ -338,6 +342,21 @@ public abstract class ArcadeScreen extends Screen {
 		ArcadeKey key = ArcadeKey.find(keyCode, scanCode);
 		if (key != null) heldKeys.remove(key);
 		return super.keyReleased(keyCode, scanCode, modifiers);
+	}
+
+	@Override
+	public boolean mouseClicked (double mouseX, double mouseY, int button) {
+		// Let the insert coin button handle a click on it just once.
+		if (super.mouseClicked(mouseX, mouseY, button)) return true;
+		ArcadeKey key = ArcadeKey.findMouse(button);
+		return key != null && press(key);
+	}
+
+	@Override
+	public boolean mouseReleased (double mouseX, double mouseY, int button) {
+		ArcadeKey key = ArcadeKey.findMouse(button);
+		if (key != null) heldKeys.remove(key);
+		return super.mouseReleased(mouseX, mouseY, button) || key != null;
 	}
 
 	/** Entry above the selected one in a menu, starting over at the bottom. */
