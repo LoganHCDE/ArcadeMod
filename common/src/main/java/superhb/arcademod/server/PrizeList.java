@@ -39,9 +39,10 @@ final class PrizeList {
 		RegistryOps<JsonElement> ops = registries.createSerializationContext(JsonOps.INSTANCE);
 		List<Prize> prizes = new ArrayList<>();
 		for (JsonElement entry : entries) {
+			// No partial results: an entry with a wrong component would be sold without it for the full price.
 			Prize.CODEC.parse(ops, entry)
-					.resultOrPartial(error -> ArcadeMod.LOGGER.error("Skipping prize {}: {}", entry, error))
-					.ifPresent(prizes::add);
+					.ifSuccess(prizes::add)
+					.ifError(error -> ArcadeMod.LOGGER.error("Skipping prize {}: {}", entry, error.message()));
 		}
 		return List.copyOf(prizes);
 	}
