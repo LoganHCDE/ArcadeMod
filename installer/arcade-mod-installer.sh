@@ -121,14 +121,15 @@ restore_files () {
 		while IFS= read -r new; do rm -f "$mods/$new"; done <"$staging/installed"
 	fi
 	for old in "$staging/old"/*.jar; do
-		[ ! -f "$old" ] || mv "$old" "$mods/" || return 1
+		{ [ ! -e "$old" ] && [ ! -L "$old" ]; } || mv "$old" "$mods/" || return 1
 	done
 }
 
 # Keeps an old Fabric API under another name, because the player may have added it. Old versions of this mod go away.
 clear_old_files () {
 	for old in "$staging/old"/*.jar; do
-		[ -f "$old" ] || continue
+		# A relative link does not lead to its file from here.
+		[ -e "$old" ] || [ -L "$old" ] || continue
 		old_name=${old##*/}
 		if [ "$old_name" = "$file" ] || [ "$old_name" = "$fabric_api_file" ]; then continue; fi
 		if ! fabric_api_version "$old" >/dev/null; then
@@ -137,7 +138,7 @@ clear_old_files () {
 		fi
 		disabled="$old_name.disabled"
 		number=2
-		while [ -e "$mods/$disabled" ]; do
+		while [ -e "$mods/$disabled" ] || [ -L "$mods/$disabled" ]; do
 			disabled="$old_name.disabled$number"
 			number=$((number + 1))
 		done
