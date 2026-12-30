@@ -2,6 +2,8 @@
 @echo off
 rem Installs Arcade Mod for Minecraft @MINECRAFT_VERSION@. Double-click it, or see "arcade-mod-installer.cmd -Help".
 setlocal
+rem PowerShell 7 hands its module folders on, and Windows PowerShell can't load those modules.
+set "PSModulePath="
 set "ARCADE_MOD_SCRIPT=%TEMP%\arcade-mod-installer-%RANDOM%.ps1"
 copy /y "%~f0" "%ARCADE_MOD_SCRIPT%" >nul || exit /b 1
 powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%ARCADE_MOD_SCRIPT%" %*
