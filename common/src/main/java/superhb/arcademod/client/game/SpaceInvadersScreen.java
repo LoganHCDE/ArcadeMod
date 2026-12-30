@@ -74,8 +74,6 @@ public class SpaceInvadersScreen extends ArcadeScreen {
 	private Page page = Page.MAIN;
 	private Option option = Option.START;
 	private SpaceInvadersGame game;
-	/** The arrow key that was pressed last. It wins while both are held down. */
-	private ArcadeKey lastArrow = ArcadeKey.LEFT;
 	private int gameOverTicks;
 
 	public SpaceInvadersScreen (OpenMachinePayload machine) {
@@ -109,11 +107,9 @@ public class SpaceInvadersScreen extends ArcadeScreen {
 	}
 
 	private Steering steering () {
-		boolean left = isHeld(ArcadeKey.LEFT);
-		boolean right = isHeld(ArcadeKey.RIGHT);
-		if (left && right) return lastArrow == ArcadeKey.LEFT ? Steering.LEFT : Steering.RIGHT;
-		if (left) return Steering.LEFT;
-		return right ? Steering.RIGHT : Steering.NONE;
+		ArcadeKey direction = horizontalKey();
+		if (direction == ArcadeKey.LEFT) return Steering.LEFT;
+		return direction == ArcadeKey.RIGHT ? Steering.RIGHT : Steering.NONE;
 	}
 
 	private void onEvent (Event event) {
@@ -140,7 +136,6 @@ public class SpaceInvadersScreen extends ArcadeScreen {
 			}
 			case GAME -> {
 				if (key == ArcadeKey.UP) game.fire();
-				if (key == ArcadeKey.LEFT || key == ArcadeKey.RIGHT) lastArrow = key;
 			}
 			case GAME_OVER -> {}
 		}

@@ -1,7 +1,7 @@
 package superhb.arcademod.client.gui;
 
-import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
@@ -17,6 +17,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 import superhb.arcademod.ArcadeMod;
 import superhb.arcademod.client.ArcadeKey;
@@ -62,7 +63,7 @@ public abstract class ArcadeScreen extends Screen {
 	private int pendingVolume;
 
 	private Button insertCoinButton;
-	private final Set<ArcadeKey> heldKeys = EnumSet.noneOf(ArcadeKey.class);
+	private final LinkedHashSet<ArcadeKey> heldKeys = new LinkedHashSet<>();
 	private final Map<SoundEvent, LoopingSound> loops = new HashMap<>();
 
 	/**
@@ -314,6 +315,15 @@ public abstract class ArcadeScreen extends Screen {
 
 	protected final boolean isHeld (ArcadeKey key) {
 		return heldKeys.contains(key);
+	}
+
+	/** The last horizontal key still held, including presses before the game started. */
+	@Nullable
+	protected final ArcadeKey horizontalKey () {
+		for (ArcadeKey key : heldKeys.reversed()) {
+			if (key == ArcadeKey.LEFT || key == ArcadeKey.RIGHT) return key;
+		}
+		return null;
 	}
 
 	protected final void setCursorVisible (boolean visible) {

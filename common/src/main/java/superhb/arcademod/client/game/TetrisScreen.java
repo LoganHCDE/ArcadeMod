@@ -83,8 +83,7 @@ public class TetrisScreen extends ArcadeScreen {
 		if (page == Page.GAME_OVER && ++gameOverTicks >= GAME_OVER_TICKS) {
 			returnToMenu();
 		} else if (page == Page.GAME) {
-			int held = isHeld(ArcadeKey.LEFT) ? TetrisGame.LEFT : isHeld(ArcadeKey.RIGHT) ? TetrisGame.RIGHT : 0;
-			tetris.tick(held, isHeld(ArcadeKey.DOWN));
+			tetris.tick(heldDirection(), isHeld(ArcadeKey.DOWN));
 			if (tetris.isGameOver()) {
 				page = Page.GAME_OVER;
 				gameOverTicks = 0;
@@ -93,6 +92,12 @@ public class TetrisScreen extends ArcadeScreen {
 				loop(ArcadeSounds.TETRIS_THEME);
 			}
 		}
+	}
+
+	private int heldDirection () {
+		ArcadeKey direction = horizontalKey();
+		if (direction == ArcadeKey.LEFT) return TetrisGame.LEFT;
+		return direction == ArcadeKey.RIGHT ? TetrisGame.RIGHT : 0;
 	}
 
 	@Override
