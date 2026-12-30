@@ -158,7 +158,7 @@ public abstract class ArcadeScreen extends Screen {
 	}
 
 	private void insertCoins () {
-		minecraft.getSoundManager().play(SimpleSoundInstance.forUI(ArcadeSounds.INSERT_COIN, 1, 1));
+		play(ArcadeSounds.INSERT_COIN);
 		send(MachineActionPayload.Action.INSERT_COINS, 0);
 	}
 
