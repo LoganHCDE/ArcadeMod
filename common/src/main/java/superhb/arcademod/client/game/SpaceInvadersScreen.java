@@ -169,9 +169,10 @@ public class SpaceInvadersScreen extends ArcadeScreen {
 			}
 			case CONTROLS -> {
 				drawTitle(graphics, Option.CONTROLS.label);
-				drawText(graphics, keyHint(ArcadeKey.UP, "control.arcademod.up.spaceinvaders"), x - 30, y - 20, WHITE);
-				drawText(graphics, keyHint(ArcadeKey.LEFT, "control.arcademod.left"), x - 30, y, WHITE);
-				drawText(graphics, keyHint(ArcadeKey.RIGHT, "control.arcademod.right"), x - 30, y + LINE, WHITE);
+				int hintWidth = left + BOARD_X + BOARD_WIDTH - x + 30;
+				drawFittingText(graphics, keyHint(ArcadeKey.UP, "control.arcademod.up.spaceinvaders"), x - 30, y - 20, hintWidth, WHITE);
+				drawFittingText(graphics, keyHint(ArcadeKey.LEFT, "control.arcademod.left"), x - 30, y, hintWidth, WHITE);
+				drawFittingText(graphics, keyHint(ArcadeKey.RIGHT, "control.arcademod.right"), x - 30, y + LINE, hintWidth, WHITE);
 				drawFooter(graphics, keyHint(ArcadeKey.LEFT, "option.arcademod.back"), 0);
 			}
 			case SETTINGS -> {
@@ -195,7 +196,7 @@ public class SpaceInvadersScreen extends ArcadeScreen {
 
 	/** Draws a line at the bottom of a page, counted from below. */
 	private void drawFooter (GuiGraphics graphics, Component text, int line) {
-		drawText(graphics, text, left + BOARD_X + 2, top + GUI_HEIGHT - 16 - line * LINE, WHITE);
+		drawFittingText(graphics, text, left + BOARD_X + 2, top + GUI_HEIGHT - 16 - line * LINE, BOARD_WIDTH - 2, WHITE);
 	}
 
 	private void renderGame (GuiGraphics graphics) {

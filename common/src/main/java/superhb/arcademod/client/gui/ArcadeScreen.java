@@ -210,6 +210,21 @@ public abstract class ArcadeScreen extends Screen {
 		graphics.drawString(font, text, x, y, color, false);
 	}
 
+	/** Draws text smaller if it is too wide. The names of keys are long in some languages. */
+	protected final void drawFittingText (GuiGraphics graphics, Component text, int x, int y, int maxWidth, int color) {
+		int width = font.width(text);
+		if (width <= maxWidth) {
+			drawText(graphics, text, x, y, color);
+			return;
+		}
+		float size = (float)maxWidth / width;
+		graphics.pose().pushPose();
+		graphics.pose().translate(x, y, 0);
+		graphics.pose().scale(size, size, 1);
+		drawText(graphics, text, 0, 0, color);
+		graphics.pose().popPose();
+	}
+
 	protected final void drawCenteredText (GuiGraphics graphics, Component text, int x, int y, int color) {
 		drawText(graphics, text, x - font.width(text) / 2, y, color);
 	}
