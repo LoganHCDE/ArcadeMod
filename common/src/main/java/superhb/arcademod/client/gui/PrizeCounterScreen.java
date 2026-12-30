@@ -31,6 +31,7 @@ public class PrizeCounterScreen extends Screen {
 	private int selected;
 	private int amount = 1;
 	private boolean notEnoughTickets;
+	private int pendingPurchases;
 	private int left, top;
 
 	public PrizeCounterScreen (Component title, List<Prize> prizes) {
@@ -63,10 +64,16 @@ public class PrizeCounterScreen extends Screen {
 	}
 
 	private void buy () {
+		pendingPurchases++;
 		Platform.INSTANCE.sendToServer(new BuyPrizePayload(selected, amount));
 	}
 
+	public boolean hasPendingPurchase () {
+		return pendingPurchases > 0;
+	}
+
 	public void onPurchaseResult (boolean bought) {
+		if (pendingPurchases > 0) pendingPurchases--;
 		notEnoughTickets = !bought;
 	}
 
