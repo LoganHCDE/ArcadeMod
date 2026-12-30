@@ -11,10 +11,12 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.DoubleHighBlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import superhb.arcademod.ArcadeMod;
+import superhb.arcademod.block.ArcadeMachineBlock;
 
 /** All items. The fields are set while the loader registers items. */
 public final class ArcadeItems {
@@ -45,7 +47,13 @@ public final class ArcadeItems {
 	}
 
 	private static void registerBlockItem (BiConsumer<ResourceLocation, Item> registry, Block block) {
-		register(registry, BuiltInRegistries.BLOCK.getKey(block), properties -> new BlockItem(block, properties), new Item.Properties().useBlockDescriptionPrefix());
+		register(registry, BuiltInRegistries.BLOCK.getKey(block), properties -> createBlockItem(block, properties), new Item.Properties().useBlockDescriptionPrefix());
+	}
+
+	static BlockItem createBlockItem (Block block, Item.Properties properties) {
+		// Clear the upper plant first, as doors do, so its removal cannot break the lower half.
+		if (block instanceof ArcadeMachineBlock) return new DoubleHighBlockItem(block, properties);
+		return new BlockItem(block, properties);
 	}
 
 	private static Item register (BiConsumer<ResourceLocation, Item> registry, ResourceLocation id, Function<Item.Properties, Item> factory, Item.Properties properties) {
