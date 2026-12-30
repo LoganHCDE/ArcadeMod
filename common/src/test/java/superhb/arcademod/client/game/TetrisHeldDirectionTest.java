@@ -15,7 +15,9 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.lwjgl.glfw.GLFW;
+import superhb.arcademod.client.gui.ArcadeScreen;
 import superhb.arcademod.game.ArcadeGame;
+import superhb.arcademod.game.spaceinvaders.SpaceInvadersGame;
 import superhb.arcademod.game.tetris.TetrisGame;
 import superhb.arcademod.network.OpenMachinePayload;
 
@@ -55,6 +57,48 @@ class TetrisHeldDirectionTest {
 		screen.tick();
 		screen.tick();
 		assertEquals(expected, game.piece().x());
+	}
+
+	@ParameterizedTest
+	@CsvSource({"TETRIS, false", "TETRIS, true", "SPACE_INVADERS, false", "SPACE_INVADERS, true"})
+	void directionHeldAcrossStart (ArcadeGame game, boolean coins) throws ReflectiveOperationException {
+		Minecraft client = mock(Minecraft.class);
+		when(client.getSoundManager()).thenReturn(mock(SoundManager.class));
+		OpenMachinePayload machine = new OpenMachinePayload(1, game, coins);
+		ArcadeScreen screen = game == ArcadeGame.TETRIS ? new TetrisScreen(machine) {
+			{ minecraft = client; }
+		} : new SpaceInvadersScreen(machine) {
+			{ minecraft = client; }
+		};
+		screen.keyPressed(GLFW.GLFW_KEY_LEFT, 0, 0);
+		screen.keyPressed(GLFW.GLFW_KEY_RIGHT, 0, 0);
+		screen.keyPressed(GLFW.GLFW_KEY_LEFT, 0, 0); // repeat
+		if (coins) {
+			select(screen);
+			screen.onCoinResult(true);
+		}
+		select(screen);
+		if (game == ArcadeGame.TETRIS) {
+			select(screen);
+			Field field = TetrisScreen.class.getDeclaredField("tetris");
+			field.setAccessible(true);
+			TetrisGame tetris = (TetrisGame)field.get(screen);
+			int start = tetris.piece().x();
+			screen.tick();
+			assertEquals(start + 1, tetris.piece().x());
+		} else {
+			Field field = SpaceInvadersScreen.class.getDeclaredField("game");
+			field.setAccessible(true);
+			SpaceInvadersGame invaders = (SpaceInvadersGame)field.get(screen);
+			int start = invaders.tankX();
+			for (int i = 0; i < 40 && start == invaders.tankX(); i++) screen.tick();
+			assertEquals(1, Integer.compare(invaders.tankX(), start));
+		}
+	}
+
+	private void select (ArcadeScreen screen) {
+		screen.keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
+		screen.keyReleased(GLFW.GLFW_KEY_ENTER, 0, 0);
 	}
 
 	private TetrisScreen playing (TetrisGame game) throws ReflectiveOperationException {
