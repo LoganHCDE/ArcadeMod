@@ -55,6 +55,7 @@ public final class SpaceInvadersGame {
 
 	private Formation formation = new Formation();
 	private double tankX = TANK_START_X;
+	private boolean firstTickAfterReplacement;
 	@Nullable
 	private Shot shot;
 	private final List<Bomb> bombs = new ArrayList<>();
@@ -107,6 +108,11 @@ public final class SpaceInvadersGame {
 		tankX = Math.clamp(tankX + steering.direction * tankSpeed(), TANK_MIN_X, TANK_MAX_X);
 		boolean landed = formation.advance(invaderSpeed());
 		moveFlyingObjects();
+		if (firstTickAfterReplacement) {
+			// The countdown cleared old bombs, but a new one can hit before the tank can dodge.
+			bombs.removeIf(this::hitsTank);
+			firstTickAfterReplacement = false;
+		}
 
 		if (landed) {
 			lives = 0;
@@ -182,7 +188,10 @@ public final class SpaceInvadersGame {
 		bombs.clear();
 		// The last shot of the old tank may have hit the last invader.
 		if (formation.isEmpty()) clearWave();
-		else enter(Phase.READY);
+		else {
+			firstTickAfterReplacement = true;
+			enter(Phase.READY);
+		}
 	}
 
 	private void clearWave () {

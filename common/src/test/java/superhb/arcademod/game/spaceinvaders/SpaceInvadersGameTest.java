@@ -14,6 +14,7 @@ import java.util.function.BooleanSupplier;
 import java.util.random.RandomGenerator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import superhb.arcademod.game.spaceinvaders.Formation.Invader;
 import superhb.arcademod.game.spaceinvaders.SpaceInvadersGame.Bomb;
@@ -155,6 +156,41 @@ class SpaceInvadersGameTest {
 		waitForHit();
 		until(() -> game.phase() == Phase.READY);
 		assertTrue(game.bombs().isEmpty());
+	}
+
+	@ParameterizedTest
+	@EnumSource(Steering.class)
+	void onlyTheFirstTickProtectsTheReplacementTank (Steering steering) {
+		class Drops extends Random {
+			int last;
+			boolean repeat;
+
+			@Override
+			public int nextInt (int bound) {
+				if (!repeat) last = super.nextInt(bound);
+				return last;
+			}
+		}
+		Drops drops = new Drops();
+		drops.setSeed(61);
+		game = new SpaceInvadersGame(drops, events::add);
+		start();
+		// Wait at the wall until the invaders are low, then drive back to the middle.
+		tick(3871, Steering.LEFT);
+		tick(37, Steering.RIGHT);
+		until(() -> game.phase() == Phase.EXPLODING);
+		until(() -> game.phase() == Phase.READY);
+		start();
+		assertTrue(game.bombs().isEmpty());
+		game.tick(steering);
+		assertEquals(Phase.PLAYING, game.phase());
+		assertTrue(game.bombs().isEmpty());
+
+		// The same invader can hit the tank on the next tick.
+		drops.repeat = true;
+		game.tick(Steering.NONE);
+		assertEquals(Phase.EXPLODING, game.phase());
+		assertTrue(game.lives() > 0);
 	}
 
 	@Test
