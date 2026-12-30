@@ -64,9 +64,11 @@ public final class ArcadeServer {
 	public static void openMachine (ServerPlayer player, BlockPos pos, ArcadeGame game) {
 		closeMachine(player);
 		UUID uuid = player.getUUID();
+		OPEN_COUNTERS.remove(uuid);
 		boolean coinsRequired = needsCoins(player);
 		TicketAllowance allowance = ALLOWANCES.computeIfAbsent(uuid, key -> new TicketAllowance());
-		SESSIONS.put(uuid, new MachineSession(++lastSessionId, game, positionOf(player, pos), coinsRequired, allowance));
+		if (++lastSessionId == CloseMachinePayload.PRIZE_COUNTER) lastSessionId++;
+		SESSIONS.put(uuid, new MachineSession(lastSessionId, game, positionOf(player, pos), coinsRequired, allowance));
 		Platform.INSTANCE.sendToPlayer(player, new OpenMachinePayload(lastSessionId, game, coinsRequired));
 	}
 
@@ -144,7 +146,7 @@ public final class ArcadeServer {
 	}
 
 	public static void handleBuyPrize (BuyPrizePayload payload, ServerPlayer player) {
-		if (!isAtPrizeCounter(player)) return;
+		if (!checkPrizeCounter(player, reply -> Platform.INSTANCE.sendToPlayer(player, reply))) return;
 		if (payload.index() < 0 || payload.index() >= prizes.size()) return;
 		if (payload.amount() < 1 || payload.amount() > MAX_PRIZE_AMOUNT) return;
 
@@ -165,6 +167,17 @@ public final class ArcadeServer {
 		return counter != null
 				&& canReach(player, counter)
 				&& player.level().getBlockState(counter.pos()).getBlock() instanceof PrizeCounterBlock;
+	}
+
+	static boolean checkPrizeCounter (ServerPlayer player, java.util.function.Consumer<CloseMachinePayload> close) {
+		if (player.containerMenu != player.inventoryMenu) {
+			OPEN_COUNTERS.remove(player.getUUID());
+			return false;
+		}
+		if (isAtPrizeCounter(player)) return true;
+		// A vanilla close packet could dismiss an unrelated screen by the time it arrives.
+		if (OPEN_COUNTERS.remove(player.getUUID()) != null) close.accept(new CloseMachinePayload(CloseMachinePayload.PRIZE_COUNTER));
+		return false;
 	}
 
 	/** Where a block is that the player uses right now. */

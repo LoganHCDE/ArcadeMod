@@ -29,7 +29,10 @@ public final class ClientPayloadHandler {
 	}
 
 	public static void closeMachine (CloseMachinePayload payload) {
-		if (Minecraft.getInstance().screen instanceof ArcadeScreen screen && screen.session() == payload.session()) screen.onClose();
+		var current = Minecraft.getInstance().screen;
+		if (payload.session() == CloseMachinePayload.PRIZE_COUNTER) {
+			if (current instanceof PrizeCounterScreen counter && counter.hasPendingPurchase()) counter.onClose();
+		} else if (current instanceof ArcadeScreen screen && screen.session() == payload.session()) screen.onClose();
 	}
 
 	public static void coinResult (CoinResultPayload payload) {
