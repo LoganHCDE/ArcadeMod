@@ -320,8 +320,8 @@ public abstract class ArcadeScreen extends Screen {
 
 	@Override
 	public boolean keyPressed (int keyCode, int scanCode, int modifiers) {
+		if (closed) return true;
 		if (keyCode == GLFW.GLFW_KEY_ESCAPE && editingVolume) {
-			if (closed) return true;
 			ClientConfig.setVolume(volumeBeforeEdit);
 			editingVolume = false;
 			return true;
