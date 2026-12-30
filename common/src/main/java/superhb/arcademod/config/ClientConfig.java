@@ -1,7 +1,12 @@
 package superhb.arcademod.config;
 
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonPrimitive;
+import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import superhb.arcademod.ArcadeMod;
 
 /** Per-player options, stored in {@code config/arcademod/client.json}. */
 public final class ClientConfig {
@@ -13,17 +18,30 @@ public final class ClientConfig {
 	private ClientConfig () {}
 
 	public static void load () {
-		JsonObject json = JsonFiles.read(JsonFiles.path(FILE));
+		Path path = JsonFiles.path(FILE);
+		JsonObject json = JsonFiles.read(path);
 		volume = JsonFiles.getInt(json, "volume", 0, 100, 100) / 10 * 10;
 		disableUpdateNotification = JsonFiles.getBoolean(json, "disableUpdateNotification", false);
-		if (!Files.exists(JsonFiles.path(FILE))) save();
+		if (Files.notExists(path)) save(path, volume, disableUpdateNotification);
 	}
 
-	private static void save () {
-		JsonObject json = new JsonObject();
+	static void save (Path path, int volume, boolean disableUpdateNotification) {
+		JsonObject json;
+		if (Files.notExists(path)) {
+			json = new JsonObject();
+			json.addProperty("disableUpdateNotification", disableUpdateNotification);
+		} else {
+			// Keep any edits the player made since the game started.
+			try {
+				json = JsonFiles.readForUpdate(path);
+			} catch (IOException | JsonParseException e) {
+				ArcadeMod.LOGGER.warn("Leaving {} unchanged. Volume changed only in memory. {}", path, e.getMessage());
+				return;
+			}
+			if (new JsonPrimitive(volume).equals(json.get("volume"))) return;
+		}
 		json.addProperty("volume", volume);
-		json.addProperty("disableUpdateNotification", disableUpdateNotification);
-		JsonFiles.write(JsonFiles.path(FILE), json);
+		JsonFiles.write(path, json);
 	}
 
 	/** Volume of all arcade machines in percent, a multiple of 10. */
@@ -32,10 +50,9 @@ public final class ClientConfig {
 	}
 
 	public static void setVolume (int percent) {
-		int clamped = Math.clamp(percent, 0, 100);
-		if (clamped == volume) return;
-		volume = clamped;
-		save();
+		// Saving the same volume again can succeed after the player repairs the file.
+		volume = Math.clamp(percent, 0, 100);
+		save(JsonFiles.path(FILE), volume, disableUpdateNotification);
 	}
 
 	public static boolean disableUpdateNotification () {

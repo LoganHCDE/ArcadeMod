@@ -6,6 +6,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
+import com.google.gson.Strictness;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
@@ -16,7 +17,8 @@ import superhb.arcademod.platform.Platform;
 
 /** Reads and writes the JSON files in {@code config/arcademod}. */
 public final class JsonFiles {
-	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping()
+			.serializeNulls().setStrictness(Strictness.STRICT).create();
 
 	private JsonFiles () {}
 
@@ -36,6 +38,15 @@ public final class JsonFiles {
 			ArcadeMod.LOGGER.error("Could not read {}, using the defaults", path, e);
 		}
 		return null;
+	}
+
+	/** Only rewrite valid JSON. The lenient parser used on load can discard comments and accept typos. */
+	static JsonObject readForUpdate (Path path) throws IOException {
+		try (Reader reader = Files.newBufferedReader(path)) {
+			JsonElement value = GSON.fromJson(reader, JsonElement.class);
+			if (value != null && value.isJsonObject()) return value.getAsJsonObject();
+			throw new JsonParseException("Expected a JSON object.");
+		}
 	}
 
 	public static void write (Path path, JsonObject json) {
