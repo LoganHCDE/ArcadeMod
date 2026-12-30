@@ -4,11 +4,24 @@ rem Installs Arcade Mod for Minecraft @MINECRAFT_VERSION@. Double-click it, or s
 setlocal
 rem PowerShell 7 hands its module folders on, and Windows PowerShell can't load those modules.
 set "PSModulePath="
-set "ARCADE_MOD_SCRIPT=%TEMP%\arcade-mod-installer-%RANDOM%.ps1"
-copy /y "%~f0" "%ARCADE_MOD_SCRIPT%" >nul || exit /b 1
+rem Two copies started together can get the same random number. Reserve a folder before copying.
+set "ARCADE_MOD_TRIES=0"
+:reserve
+set "ARCADE_MOD_DIR=%TEMP%\arcade-mod-installer-%RANDOM%-%ARCADE_MOD_TRIES%"
+mkdir "%ARCADE_MOD_DIR%" 2>nul && goto copy_script
+set /a ARCADE_MOD_TRIES+=1 >nul
+if %ARCADE_MOD_TRIES% LSS 10 goto reserve
+echo Could not create a temporary folder.
+exit /b 1
+:copy_script
+set "ARCADE_MOD_SCRIPT=%ARCADE_MOD_DIR%\installer.ps1"
+set "ARCADE_MOD_RESULT=1"
+copy /y "%~f0" "%ARCADE_MOD_SCRIPT%" >nul || goto cleanup
 powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%ARCADE_MOD_SCRIPT%" %*
 set "ARCADE_MOD_RESULT=%ERRORLEVEL%"
+:cleanup
 del "%ARCADE_MOD_SCRIPT%" >nul 2>&1
+rmdir "%ARCADE_MOD_DIR%" 2>nul
 rem Keep the window open after a double-click.
 if "%~1"=="" pause
 exit /b %ARCADE_MOD_RESULT%
